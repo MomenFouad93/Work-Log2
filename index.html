@@ -153,6 +153,19 @@ nav{grid-template-columns:repeat(5,1fr)}
 .chips.seg{display:grid;grid-template-columns:1fr 1fr;margin:0 0 10px}.chips.seg button{text-align:center;justify-content:center}
 dl.kv{grid-template-columns:110px 1fr}
 .item .ti,dl dd,#sgVTitle,.mhead b,.qcard,.cz,.rule,.gt{overflow-wrap:anywhere;word-break:break-word}
+.ph-box{margin-top:12px}.ph-box .row2{margin-top:4px}
+.ph-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ph-t{position:relative;width:78px;height:78px;border-radius:10px;overflow:hidden;border:1px solid #d3def2;background:#f4f6fb}
+.ph-t img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.ph-x{position:absolute;top:2px;inset-inline-end:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(36,34,105,.85);color:#fff;font-size:18px;line-height:24px;padding:0;cursor:pointer}
+.dPh-h{font-weight:700;color:var(--navy);margin:6px 0 0}
+.ph-view{background:rgba(10,10,30,.94);flex-direction:column;align-items:stretch;justify-content:flex-start;z-index:40}
+.ph-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+.ph-bar .btn{width:auto;margin:0}.ph-c{color:#fff;font-weight:700}
+.ph-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:0;padding:0 6px 16px}
+.ph-stage img{max-width:calc(100% - 80px);max-height:100%;object-fit:contain;border-radius:8px;background:#fff}
+[dir=rtl] .ph-nav{transform:scaleX(-1)}
+.ph-nav{width:36px;height:56px;border:0;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font-size:30px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -195,6 +208,7 @@ dl.kv{grid-template-columns:110px 1fr}
     <label>النتيجة / الأثر</label><input id="fImpact" dir="auto" placeholder="مثال: الخط رجع للسرعة العادية">
     <div class="row2"><div><label>ساعات توقف اتوفرت</label><input type="number" inputmode="decimal" min="0" step="0.5" id="fDt"></div><div><label>التوفير (جنيه)</label><input type="number" inputmode="numeric" min="0" id="fSav"></div></div>
     <label>الدليل (رقم WO / رابط / وصف صورة)</label><input id="fEv" dir="auto">
+    <div id="fPhotos" class="ph-box"></div>
     <div class="row2" style="margin-top:14px"><button class="btn main" id="saveBtn">حفظ</button><button class="btn ghost" id="cancelBtn">إلغاء</button></div>
   </div>
 </section>
@@ -262,7 +276,8 @@ dl.kv{grid-template-columns:110px 1fr}
 </nav>
 
 <div class="toast" id="toast"></div>
-<div class="modal" id="detail"><div class="sheet"><dl id="dBody"></dl><button class="btn main block" id="dAn" style="margin-bottom:10px">حلل المشكلة (A3 / 3C)</button><div class="row2"><button class="btn navy" id="dEdit">تعديل</button><button class="btn red" id="dDel">حذف</button></div><button class="btn ghost block" id="dClose" style="margin-top:10px">إغلاق</button></div></div>
+<div class="modal" id="detail"><div class="sheet"><dl id="dBody"></dl><div id="dPhotos"></div><button class="btn main block" id="dAn" style="margin-bottom:10px">حلل المشكلة (A3 / 3C)</button><div class="row2"><button class="btn navy" id="dEdit">تعديل</button><button class="btn red" id="dDel">حذف</button></div><button class="btn ghost block" id="dClose" style="margin-top:10px">إغلاق</button></div></div>
+<div class="modal ph-view" id="phView"><div class="ph-bar"><button type="button" class="btn ghost ph-close">إغلاق</button><span class="ph-c"></span><button type="button" class="btn main ph-share">مشاركة / حفظ</button></div><div class="ph-stage"><button type="button" class="ph-nav ph-prev" aria-label="السابقة">‹</button><img alt=""><button type="button" class="ph-nav ph-next" aria-label="التالية">›</button></div></div>
 <div class="modal" id="reportModal"><div class="sheet full"><div class="noprint row2" style="margin-bottom:10px"><button class="btn main" id="rPrint">طباعة / حفظ PDF</button><button class="btn ghost" id="rClose">إغلاق</button></div><div id="report"></div></div></div>
 
 
@@ -460,6 +475,7 @@ function showForm(o,note,title){
   $("#fMachine").value=o.machine||"";$("#fCat").value=o.category||"Achievement";$("#fParts").value=o.parts||"";
   $("#fTitle").value=o.title||"";$("#fDesc").value=o.desc||"";$("#fImpact").value=o.impact||"";
   $("#fDt").value=o.dt===""||o.dt==null?"":o.dt;$("#fSav").value=o.sav===""||o.sav==null?"":o.sav;$("#fEv").value=o.evidence||"";
+  if(window.WLP)WLP.formLoad(o.photos);
   $("#parseNote").textContent=note||"";
   $("#formCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -480,7 +496,7 @@ function showSuggest(list){
   const el=$("#mSug");el.innerHTML=list.length?'<div class="muted" style="width:100%">'+(window.I18N?I18N.tr("يمكن تقصد:"):"يمكن تقصد:")+'</div>'+list.map(n=>`<button type="button" data-m="${esc(n)}">${esc(n)}</button>`).join(""):"";
   $$("#mSug button").forEach(b=>b.onclick=()=>{$("#fMachine").value=b.dataset.m;showSuggest([])});
 }
-function clearDraft(){editId=null;usedMic=false;draftText="";pendingCat=null;renderChips();$("#pickState").textContent="";$("#txt").value="";$("#formCard").style.display="none"}
+function clearDraft(){if(window.WLP)WLP.formReset();editId=null;usedMic=false;draftText="";pendingCat=null;renderChips();$("#pickState").textContent="";$("#txt").value="";$("#formCard").style.display="none"}
 function saveEntry(){
   const date=$("#fDate").value,machine=$("#fMachine").value,cat=$("#fCat").value;let title=$("#fTitle").value.trim();const desc=$("#fDesc").value.trim();
   if(!fromIso(date))return toast("اكتب تاريخ صحيح");
@@ -490,6 +506,7 @@ function saveEntry(){
   const mm=machines().find(m=>m.name===machine)||{building:"",area:""};
   const num=v=>{v=String(v).trim();return v===""||isNaN(+v)||+v<0?"":+v};
   const rec={date,machine,building:mm.building,area:mm.area,category:cat,title,desc,parts:$("#fParts").value.trim(),impact:$("#fImpact").value.trim(),dt:num($("#fDt").value),sav:num($("#fSav").value),evidence:$("#fEv").value.trim(),status:$("#fStatus").value};
+  if(window.WLP)rec.photos=WLP.formCommit();
   if(editId){const i=S.entries.findIndex(e=>e.id===editId);if(i>=0)S.entries[i]=Object.assign(S.entries[i],rec)}
   else{rec.id=newId(date);rec.source=draftText?(usedMic?"Voice note":"Text message"):"Manual";rec.text=draftText;rec.loggedAt=new Date().toISOString();S.entries.push(rec)}
   if(editId&&!S.entries.some(e=>e.id===editId)){toast("الشغلانة دي اتمسحت");return}
@@ -597,17 +614,17 @@ function renderLog(){
   $("#logMonth").innerHTML='<option value="">كل الشهور</option>'+monthsOf().map(m=>`<option>${m}</option>`).join("");$("#logMonth").value=cur;
   const q=norm($("#q").value),mo=$("#logMonth").value,ct=$("#logCat").value;
   const L=S.entries.filter(e=>(!mo||e.date.startsWith(mo))&&(!ct||e.category===ct)&&(!q||norm([e.title,e.desc,e.machine,e.impact,e.evidence].join(" ")).includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
-  $("#list").innerHTML=L.map(e=>`<div class="item" data-id="${esc(e.id)}"><div class="top"><span>${esc(e.date)}</span><span>${esc(e.id)}</span></div><div class="ti" dir="auto">${esc(e.title)}</div><div><span class="chip">${esc(catAr(e.category))}</span><span class="chip">${esc(e.machine)}</span>${e.sav?`<span class="chip" style="background:#fde1db">${fmt(e.sav)} ج</span>`:""}${e.dt?`<span class="chip" style="background:#dff0c8">${e.dt} س</span>`:""}${(S.analyses||[]).some(a=>a.entryId===e.id)?'<span class="chip" style="background:#e5d9f7">تحليل</span>':""}</div></div>`).join("")||'<div class="card center muted">لسه مفيش شغل مسجّل هنا</div>';
+  $("#list").innerHTML=L.map(e=>`<div class="item" data-id="${esc(e.id)}"><div class="top"><span>${esc(e.date)}</span><span>${esc(e.id)}</span></div><div class="ti" dir="auto">${esc(e.title)}</div><div><span class="chip">${esc(catAr(e.category))}</span><span class="chip">${esc(e.machine)}</span>${e.sav?`<span class="chip" style="background:#fde1db">${fmt(e.sav)} ج</span>`:""}${e.dt?`<span class="chip" style="background:#dff0c8">${e.dt} س</span>`:""}${(S.analyses||[]).some(a=>a.entryId===e.id)?'<span class="chip" style="background:#e5d9f7">تحليل</span>':""}${e.photos&&e.photos.length?`<span class="chip" style="background:#d3def2">📷 ${e.photos.length}</span>`:""}</div></div>`).join("")||'<div class="card center muted">لسه مفيش شغل مسجّل هنا</div>';
   $$("#list .item").forEach(el=>el.onclick=()=>openDetail(el.dataset.id));
 }
 let openId=null;
 function openDetail(id){const e=S.entries.find(x=>x.id===id);if(!e)return;openId=id;
   const F=[["التاريخ",e.date],["الماكينة",e.machine],["النوع",catAr(e.category)],["العنوان",e.title],["اللي اتعمل",e.desc],["النتيجة",e.impact],["وقت توقف اتوفر",e.dt?e.dt+" ساعة":""],["التوفير",e.sav?fmt(e.sav)+" جنيه":""],["الدليل",e.evidence],["الحالة",isEN()?e.status:({Done:"تم",Ongoing:"جاري",Planned:"مخطط"}[e.status]||e.status)],["المصدر",isEN()?e.source:({"Voice note":"تسجيل صوتي","Text message":"رسالة نصية",Manual:"يدوي","Voice + AI":"صوت + ذكاء اصطناعي"}[e.source]||e.source)],["الكلام الأصلي",e.text]];
-  $("#dBody").innerHTML=F.filter(f=>f[1]).map(f=>`<dt>${f[0]}</dt><dd dir="auto">${esc(f[1])}</dd>`).join("");$("#detail").classList.add("show")}
+  $("#dBody").innerHTML=F.filter(f=>f[1]).map(f=>`<dt>${f[0]}</dt><dd dir="auto">${esc(f[1])}</dd>`).join("");if(window.WLP)WLP.detail(e);$("#detail").classList.add("show")}
 $("#dClose").onclick=()=>$("#detail").classList.remove("show");
 $("#dAn").onclick=()=>{$("#detail").classList.remove("show");if(window.anForEntry)anForEntry(openId);else toast("ملف التحليل مش متحمّل")};
 $("#dEdit").onclick=()=>{const e=S.entries.find(x=>x.id===openId);if(!e)return;$("#detail").classList.remove("show");editId=e.id;draftText=e.text||"";switchTab("add");showForm(e,"","تعديل "+e.id)};
-$("#dDel").onclick=()=>{if(!confirm(tr("تمسح الشغلانة دي؟")))return;S.entries=S.entries.filter(x=>x.id!==openId);save();$("#detail").classList.remove("show");renderAll();toast("اتمسحت")};
+$("#dDel").onclick=()=>{if(!confirm(tr("تمسح الشغلانة دي؟")))return;const de=S.entries.find(x=>x.id===openId);if(de&&window.WLP)WLP.del(de.photos);S.entries=S.entries.filter(x=>x.id!==openId);save();$("#detail").classList.remove("show");renderAll();toast("اتمسحت")};
 ["#q","#logMonth","#logCat"].forEach(s=>$(s).oninput=renderLog);
 
 function periodEntries(){
@@ -671,7 +688,7 @@ function buildXlsx(){
   rows.push(`<row r="4" ht="32" customHeight="1">${HEAD.map((h,i)=>cell(4,i,h,1)).join("")}</row>`);
   E.forEach((e,i)=>{const r=5+i,d=fromIso(e.date),lg=e.loggedAt?new Date(e.loggedAt):null;
     const lgSer=lg&&!isNaN(lg)?Math.round(((lg.getTime()-lg.getTimezoneOffset()*6e4)/864e5+25569)*1e5)/1e5:"";
-    const vals=[e.id,d?serial(d):"",e.anon?"":p.name,e.anon?"":p.role,e.building,e.area,e.machine,e.category,e.title,(e.desc||"")+(e.parts&&e.parts!==e.desc?(e.desc?" | ":"")+"Parts: "+e.parts:""),e.impact,e.dt===""?"":+e.dt,e.sav===""?"":+e.sav,e.evidence,e.status,"Pending","",e.source,e.text,lgSer];
+    const vals=[e.id,d?serial(d):"",e.anon?"":p.name,e.anon?"":p.role,e.building,e.area,e.machine,e.category,e.title,(e.desc||"")+(e.parts&&e.parts!==e.desc?(e.desc?" | ":"")+"Parts: "+e.parts:""),e.impact,e.dt===""?"":+e.dt,e.sav===""?"":+e.sav,(e.evidence||"")+(e.photos&&e.photos.length?(e.evidence?" | ":"")+e.photos.length+" photo(s) in the app":""),e.status,"Pending","",e.source,e.text,lgSer];
     const st=[0,2,0,0,0,0,0,0,7,7,7,0,0,7,0,0,0,0,7,3];
     rows.push(`<row r="${r}">${vals.map((v,c)=>cell(r,c,v,st[c])).join("")}</row>`)});
   const widths=[14,13,18,11,11,16,28,20,30,46,32,11,12,22,10,10,15,12,42,17];
@@ -697,33 +714,34 @@ $("#shareBtn").onclick=async()=>{
   const ok=await shareBlob(buildXlsx(),"WorkLog_"+safeName(S.profile&&S.profile.name)+"_"+today()+".xlsx","شغلي");
   if(ok){S.lastExport=new Date().toISOString();save();renderSettings();hints()}
 };
-$("#bkBtn").onclick=async()=>{const b=new Blob([JSON.stringify(S)],{type:"application/json"});if(await shareBlob(b,"WorkLog_backup_"+today()+".json","نسخة احتياطية")){S.lastExport=new Date().toISOString();save();renderSettings();hints()}};
+$("#bkBtn").onclick=async()=>{let ph={};if(window.WLP){try{ph=await WLP.backup(S.entries)}catch(e){}}const b=new Blob([JSON.stringify(Object.assign({},S,{photos:ph}))],{type:"application/json"});if(await shareBlob(b,"WorkLog_backup_"+today()+".json","نسخة احتياطية")){S.lastExport=new Date().toISOString();save();renderSettings();hints()}};
 $("#rsBtn").onclick=()=>$("#rsFile").click();
 $("#rsFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const r=JSON.parse(await f.text());if(!r||!Array.isArray(r.entries))throw 0;
     const str=v=>v==null?"":String(v),nm=v=>{v=parseFloat(v);return isFinite(v)&&v>=0?v:""};
     const have=new Map(S.entries.map(x=>[x.id,x]));let add=0;
     for(const x0 of r.entries){if(!x0||typeof x0!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(str(x0.date))||!fromIso(x0.date))continue;
-      const x={id:str(x0.id),date:x0.date,machine:str(x0.machine),building:str(x0.building),area:str(x0.area),category:str(x0.category)||"Achievement",title:str(x0.title),desc:str(x0.desc),impact:str(x0.impact),dt:nm(x0.dt),sav:nm(x0.sav),evidence:str(x0.evidence),status:["Done","Ongoing","Planned"].includes(x0.status)?x0.status:"Done",source:str(x0.source)||"Manual",text:str(x0.text),loggedAt:str(x0.loggedAt)};
+      const x={id:str(x0.id),date:x0.date,machine:str(x0.machine),building:str(x0.building),area:str(x0.area),category:str(x0.category)||"Achievement",title:str(x0.title),desc:str(x0.desc),impact:str(x0.impact),dt:nm(x0.dt),sav:nm(x0.sav),evidence:str(x0.evidence),status:["Done","Ongoing","Planned"].includes(x0.status)?x0.status:"Done",source:str(x0.source)||"Manual",text:str(x0.text),loggedAt:str(x0.loggedAt),photos:window.WLP?WLP.clean(x0.photos):[]};
       if(!x.id||!x.title)continue;
       const old=have.get(x.id);if(old){if(old.title===x.title&&old.date===x.date)continue;x.id=newId(x.date)}
       S.entries.push(x);have.set(x.id,x);add++}
     if(!S.profile&&r.profile)S.profile=r.profile;
     for(const m of cleanMachines(r.machines))if(!(S.machines||[]).some(y=>y.name===m.name))(S.machines=S.machines||[]).push(m);
+    if(window.WLP)await WLP.restore(r.photos);
     let an=0;if(window.anRestore)an=anRestore(r.analyses);const sgn=window.sgRestore?sgRestore(r.sg):0;if(sgn)setTimeout(()=>toast(tr("اتضاف ")+sgn+(isEN()?(window.I18N.isFR()?" idées":" suggestions"):" اقتراح")),1600);
     save();renderAll();toast("اتضاف "+add+" شغلانة"+(an?" و"+an+" تحليل":""))}catch(err){toast("الملف ده مش نسخة احتياطية صحيحة")}};
 $("#saveProfile").onclick=()=>{const n=$("#sName").value.trim();if(!n)return toast("اكتب الاسم");S.profile={name:n,role:$("#sRole").value};save();renderAll();toast("اتحفظ")};
 $("#mAdd").onclick=()=>{const n=$("#mName").value.trim();if(!n)return toast("اكتب اسم الماكينة");
   S.machines=S.machines||[];S.machines.push({name:n,building:$("#mBld").value,area:"",aliases:$("#mAl").value.split(/[,،]/).map(x=>x.trim()).filter(Boolean).concat([n])});
   save();$("#mName").value="";$("#mAl").value="";renderAll();toast("اتضافت")};
-$("#wipe").onclick=()=>{if(!confirm(tr("هتمسح كل شغلك من الموبايل. بعت الملف قبل كده؟")))return;if(!confirm(tr("متأكد؟ مفيش رجعة.")))return;try{localStorage.removeItem(K);localStorage.removeItem(AIK)}catch(e){}S={profile:S.profile,entries:[],machines:[],analyses:[],sg:[],lastExport:null};save();renderAll();toast("اتمسح")};
+$("#wipe").onclick=()=>{if(!confirm(tr("هتمسح كل شغلك من الموبايل. بعت الملف قبل كده؟")))return;if(!confirm(tr("متأكد؟ مفيش رجعة.")))return;try{localStorage.removeItem(K);localStorage.removeItem(AIK)}catch(e){}if(window.WLP)WLP.clear();S={profile:S.profile,entries:[],machines:[],analyses:[],sg:[],lastExport:null};save();renderAll();toast("اتمسح")};
 
 /* ---------------- report ---------------- */
 $("#reportBtn").onclick=()=>{
   const E=periodEntries().sort((a,b)=>a.date.localeCompare(b.date)),s=stats(E),p=S.profile||{name:"",role:""},lab=$("#period").selectedOptions[0].textContent;
   $("#report").innerHTML=`<div dir="ltr" style="font-family:'Century Gothic',sans-serif"><div style="height:6px;background:#F55B41"></div><div style="background:#242269;color:#fff;padding:14px 16px"><img src="logo-white.png" alt="Servier" style="height:26px;float:right"><h2 style="color:#fff;margin:0">Work report | ${esc(p.name)}</h2><div style="font-size:12px;opacity:.8">${esc(p.role)} · ${esc(lab)} · ${today()} · Servier Cairo site</div></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0">${[["Entries",s.n,"#242269"],["Beyond scope",s.beyond,"#9B7DCD"],["Savings (EGP)",fmt(s.sav),"#F55B41"],["Downtime saved (h)",s.dt,"#323C8E"]].map(k=>`<div style="background:${k[2]};color:#fff;border-radius:8px;padding:8px 10px"><b style="font-size:20px">${k[1]}</b><div style="font-size:11px">${k[0]}</div></div>`).join("")}</div>
-  <table><tr><th>Date</th><th>Machine</th><th>Category</th><th>Title</th><th>Result</th><th>EGP</th><th>Hours</th><th>Evidence</th></tr>${E.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.machine)}</td><td>${esc(e.category)}</td><td dir="auto">${esc(e.title)}</td><td dir="auto">${esc(e.impact)}</td><td>${e.sav?fmt(e.sav):""}</td><td>${e.dt||""}</td><td>${esc(e.evidence)}</td></tr>`).join("")}</table></div>`;
+  <table><tr><th>Date</th><th>Machine</th><th>Category</th><th>Title</th><th>Result</th><th>EGP</th><th>Hours</th><th>Evidence</th></tr>${E.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.machine)}</td><td>${esc(e.category)}</td><td dir="auto">${esc(e.title)}</td><td dir="auto">${esc(e.impact)}</td><td>${e.sav?fmt(e.sav):""}</td><td>${e.dt||""}</td><td>${esc(e.evidence)}${e.photos&&e.photos.length?" 📷"+e.photos.length:""}</td></tr>`).join("")}</table></div>`;
   $("#reportModal").classList.add("show");
 };
 $("#rClose").onclick=()=>$("#reportModal").classList.remove("show");
@@ -744,6 +762,7 @@ if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.s
 <script src="analysis.js"></script>
 <script src="sugg_kb.js"></script>
 <script src="suggest.js"></script>
+<script src="photos.js"></script>
 <script src="i18n_fr.js"></script>
 <script src="i18n.js"></script>
 </body>

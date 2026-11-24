@@ -33,6 +33,7 @@ const D={
 "بحث: ماكينة، عنوان، كلمة...":"Search: machine, title, word...","كل الشهور":"All months","كل الأنواع":"All types","لسه مفيش شغل مسجّل هنا":"No work logged here yet",
 "تحليل":"Analysis","الشهر ده":"This month","الشهر اللي فات":"Last month","السنة دي":"This year","الكل":"All","شغلانات":"Entries","زيادة عن مهامي":"Beyond my scope","توفير (جنيه)":"Savings (EGP)",
 "حسب النوع":"By type","حسب الماكينة":"By machine","مفيش بيانات":"No data","تقرير للطباعة / PDF":"Printable report / PDF","رسوم بيانية وعرض تقديمي لشغلي":"Charts and presentation of my work",
+"صور (اختياري)":"Photos (optional)","صوّر":"Take photo","من المعرض":"From gallery","شيل الصورة":"Remove photo","أقصى حاجة 6 صور للشغلانة":"Up to 6 photos per entry","الصورة دي مش مقروءة. جرب صورة تانية":"This picture can't be read. Try another one","الصور":"Photos","الصورة مش موجودة على الموبايل ده":"This photo isn't on this phone","صورة":"Photo","مشاركة / حفظ":"Share / save","السابقة":"Previous","التالية":"Next",
 "طباعة / حفظ PDF":"Print / save PDF","إغلاق":"Close","تعديل":"Edit","حذف":"Delete","مسح":"Remove",
 "النوع":"Type","النتيجة":"Result","وقت توقف اتوفر":"Downtime saved","التوفير":"Savings","دليل":"Evidence","المصدر":"Source","الكلام الأصلي":"Original words",
 "حلل المشكلة (A3 / 3C)":"Analyse the problem (A3 / 3C)",
