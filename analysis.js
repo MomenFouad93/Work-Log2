@@ -113,7 +113,7 @@ function stepCoach(){if(AD.qa&&Object.keys(AD.qa).length&&!Object.keys(AD.iv||{}
 function switchTool(t){if(!TYPES.includes(t)||t===AD.type)return;const filled=JSON.stringify(AD.data).replace(/"(date|opened|start|kind)":"[^"]*"/g,"").match(/"[^"]{3,}"(?=[,}\]])/g);if(filled&&filled.length>6&&!confirm(T2("النموذج فيه كلام. التحويل هيبدأ نموذج جديد بنفس الإجابات. تمام؟","The sheet has content. Switching starts a new sheet from the same answers. OK?")))return;
   AD.type=t;AD.data=blankData(t);const p=S.profile||{};if(t==="3C")AD.data.c3.initials=initials(p.name);else if(t==="A3")AD.data.a3.originator=p.name||"";else AD.data.kz.leader=p.name||"";delete AD.cz.pc;delete AD.cz.pk;anSave();anStep=0;renderStep();toast(T2("اتحوّل لـ","Switched to ")+t+T2(". كمّل الأسئلة",". Complete the questions"))}
 function renderStep(){
-  if(window.COACH)COACH.stopMic();
+  if(window.COACH&&renderStep.last!==AD.id+"|"+anStep)COACH.stopMic(); /* same step redrawn (an option tapped): the mic keeps going */
   const st=stepsOf();anStep=Math.max(0,Math.min(anStep,st.length-1));
   $("#anWizTitle").textContent=AD.type+" | "+(AD.title||T2("تحليل جديد","New analysis"));
   $("#anProg").innerHTML=st.map((s,i)=>`<i class="${i<anStep?"d":i===anStep?"c":""}"></i>`).join("");

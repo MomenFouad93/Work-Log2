@@ -114,7 +114,7 @@ function commit(status){
 }
 
 /* ---------- modal ---------- */
-function render(){if(window.COACH)COACH.stopMic();const b=$("#sgBody"),y=b.scrollTop;b.innerHTML=formHtml();bindForm(b);b.scrollTop=y}
+function render(){const b=$("#sgBody"),y=b.scrollTop;b.innerHTML=formHtml();bindForm(b);b.scrollTop=y}
 function open(x){
   if(!K())return toast("sugg_kb.js missing");
   CUR=x?JSON.parse(JSON.stringify(x)):{id:uid(),date:today(),status:"draft",a:{},voice:"",note:""};

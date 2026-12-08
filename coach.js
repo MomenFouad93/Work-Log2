@@ -446,30 +446,34 @@ function triageHtml(tr){
   return `<div class="tri"><div class="muted" style="margin-bottom:4px">${T2("مش متأكد تختار إيه؟ جاوب 5 أسئلة سريعة:","Not sure which one? Answer 5 quick taps:")}</div>${(O.triage||[]).map(q=>`<div class="qcard"><div class="qh">${esc(L(q))}</div><div class="chips">${(q.options||[]).map(o=>`<button type="button" data-tr="${q.id}|${esc(o.id)}" class="${tr[q.id]===o.id?"on":""}">${esc(L(o))}</button>`).join("")}</div></div>`).join("")}${tr.tr_crit==="gmp"?`<div class="hint">${T2("فيه أثر GMP: بلّغ الـQA وافتح deviation حسب الإجراء، أياً كانت الأداة.","GMP impact: notify QA and raise a deviation per procedure, whichever tool you use.")}</div>`:tr.tr_crit==="safety"?`<div class="hint">${T2("موضوع سلامة: أمّن المكان (LOTO) وبلّغ الـHSE الأول.","Safety issue: make it safe (LOTO) and report to HSE first.")}</div>`:""}</div>`;
 }
 
-/* ---------- mic on any field ---------- */
-const SRc=window.SpeechRecognition||window.webkitSpeechRecognition,IOSd=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-const D={el:null,btn:null,r:null,want:false,base:"",n:0,mr:null};
-function dStop(){D.want=false;try{D.r&&D.r.stop()}catch(e){}try{if(D.mr&&D.mr.state==="recording")D.mr.stop()}catch(e){}if(D.btn)D.btn.classList.remove("rec");}
-function put(el,txt){if(!el.isConnected){dStop();return}el.value=txt;el.dispatchEvent(new Event("input",{bubbles:true}))}
-function dStartSR(){
-  const r=new SRc();D.r=r;const sel=document.getElementById("lang");r.lang=sel?sel.value:"ar-EG";r.interimResults=true;r.continuous=!IOSd;
-  const el=D.el,base=D.base;
-  r.onresult=e=>{if(D.r!==r)return;let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+" ";put(el,(base+t).replace(/\s+/g," ").trim())};
-  r.onerror=e=>{if(D.r!==r)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){D.want=false;toast(T2("اسمح للميكروفون وفعّل Dictation من إعدادات الموبايل","Allow the microphone and enable Dictation in phone settings"))}else if(e.error==="network"){D.want=false;toast(T2("الصوت محتاج نت","Voice needs internet"))}};
-  r.onend=()=>{if(D.r!==r)return;if(D.want&&D.n<12&&D.el===el){D.n++;D.base=el.value.trim()+" ";setTimeout(()=>{if(D.want&&D.el===el){try{dStartSR()}catch(e){dStop()}}},120);return}dStop()};
-  r.start();
+/* ---------- mic on any field (engine: voice.js) ---------- */
+const D={el:null,key:"",btn:null,mr:null};
+const ATTRS=["data-qt","data-st","data-sn","data-qn","data-evt","data-aiq","data-p","data-q","data-fish"];
+function keyOf(el){if(el.id)return "#"+CSS.escape(el.id);for(const a of ATTRS)if(el.hasAttribute(a))return `[${a}="${CSS.escape(el.getAttribute(a))}"]`;return ""}
+/* the screen may redraw while you talk: write into the same field on the new screen */
+function live(){if(D.el&&D.el.isConnected)return D.el;if(D.key){const n=document.querySelector(D.key);if(n){D.el=n;return n}}return null}
+function put(txt){const el=live();if(!el)return;if(el.value===txt)return;el.value=txt;el.dispatchEvent(new Event("input",{bubbles:true}))}
+function dOn(b){return D.btn===b&&((D.mr&&D.mr.state==="recording")||(window.VOX&&VOX.owner()===D))}
+function dStop(){
+  if(D.mr&&D.mr.state==="recording"){try{D.mr.stop()}catch(e){}return}
+  if(window.VOX&&VOX.owner()===D)VOX.stop();else if(D.btn){D.btn.classList.remove("rec");D.btn=null}
 }
-async function dStart(el,btn){
-  if(D.el===el&&D.btn&&D.btn.classList.contains("rec")){dStop();D.el=null;return}
-  dStop();D.el=el;D.btn=btn;D.base=el.value.trim()?el.value.trim()+" ":"";D.n=0;D.want=true;btn.classList.add("rec");
-  if(AI&&AI.on&&navigator.onLine&&navigator.mediaDevices&&window.MediaRecorder&&typeof whisper==="function"){
-    try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),mime=MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"";
+async function dStart(el,btn,hold){
+  if(dOn(btn))return;
+  D.el=el;D.key=keyOf(el);if(D.btn&&D.btn!==btn)D.btn.classList.remove("rec");D.btn=btn;btn.classList.add("rec");
+  if(typeof AI!=="undefined"&&AI&&AI.on&&navigator.onLine&&navigator.mediaDevices&&window.MediaRecorder&&typeof whisper==="function"){
+    try{if(window.VOX&&VOX.active())VOX.stop();
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true}),mime=MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"";
       const mr=D.mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),ch=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-      const base0=D.base;mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());btn.classList.remove("rec");btn.classList.add("busy");try{const t=await whisper(new Blob(ch,{type:mr.mimeType||"audio/webm"}));if(t)put(el,((el.value.trim()?el.value.trim()+" ":base0)+t).trim())}catch(e){toast(T2("التحويل عبر الإنترنت فشل. جرب تاني","Online transcription failed. Try again"))}btn.classList.remove("busy")};
-      mr.start();return}catch(e){}
+      mr.onstop=async()=>{VOX.barOff();stream.getTracks().forEach(t=>t.stop());btn.classList.remove("rec");btn.classList.add("busy");D.mr=null;
+        try{const t=await whisper(new Blob(ch,{type:mr.mimeType||"audio/webm"}));const f=live();if(t&&f)put(((f.value.trim()?f.value.trim()+" ":"")+t).trim())}catch(e){toast(T2("التحويل عبر الإنترنت فشل. جرب تاني","Online transcription failed. Try again"))}
+        btn.classList.remove("busy");if(D.btn===btn)D.btn=null};
+      mr.start();VOX.barOn(()=>{try{mr.stop()}catch(e){}});return}catch(e){D.mr=null}
   }
-  if(!SRc){dStop();toast(T2("المتصفح مش بيدعم الصوت. استخدم ميكروفون لوحة المفاتيح","Browser has no voice support. Use the keyboard mic"));el.focus();return}
-  try{dStartSR()}catch(e){dStop();toast(T2("مقدرتش أشغل الميكروفون","Could not start the microphone"))}
+  const ok=window.VOX&&VOX.start({owner:D,hold,lang:(document.getElementById("lang")||{}).value||"ar-EG",base:el.value,
+    onText:x=>put(x),
+    onEnd:()=>{btn.classList.remove("rec");if(D.btn===btn)D.btn=null}});
+  if(!ok){btn.classList.remove("rec");if(D.btn===btn)D.btn=null;const f=live();if(f)f.focus()}
 }
 const MIC_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
 function addMics(root){
@@ -477,7 +481,8 @@ function addMics(root){
     if(el.dataset.nomic||el.closest(".nomic,.idea,.row2,.row3"))return;
     let w=el.parentElement;if(!w.classList.contains("mf")){w=document.createElement("div");w.className="mf";el.parentNode.insertBefore(w,el);w.appendChild(el)}
     if(w.querySelector(".micb"))return;
-    const b=document.createElement("button");b.type="button";b.className="micb";b.setAttribute("aria-label","mic");b.innerHTML=MIC_SVG;b.onclick=()=>dStart(el,b);w.appendChild(b);
+    const b=document.createElement("button");b.type="button";b.className="micb";b.setAttribute("aria-label","mic");b.innerHTML=MIC_SVG;VOX.bind(b,{on:()=>dOn(b),start:h=>dStart(el,b,h),stop:dStop});w.appendChild(b);
+    if(D.btn&&!D.btn.isConnected&&D.key&&el.matches(D.key)&&((D.mr&&D.mr.state==="recording")||VOX.owner()===D)){D.btn=b;D.el=el;b.classList.add("rec")}
   });
 }
 

@@ -15,7 +15,7 @@ const D={
 "مفيش نسخة احتياطية من شغلك من فترة. روح":"No backup of your work for a while. Go to","واضغط":"and tap","ابعت ملف Excel":"Send my Excel file",
 "اختار النوع الأول (اختياري)":"Pick the type first (optional)","احكي اللي عملته":"Tell what you did",
 "أعد المحاولة بنفس التسجيل":"Retry with the same recording","اضغط وتكلم، أو اكتب تحت":"Tap and speak, or type below",
-"اتكلم براحتك وكمّل، الميكروفون مش هيفصل. لما تضغط تاني بيرتّب الخانات لوحده. قول الإنجليزي زي ما هو.":"Speak freely and keep going, the mic will not cut off. Tap again and the fields fill automatically. Say English words as they are.",
+"اضغط مرة واتكلم براحتك، الميكروفون مش هيفصل لو سكتّ، واضغط تاني لما تخلص. أو اضغط مطولاً واتكلم وسيب لما تخلص. قول الإنجليزي زي ما هو.":"Tap once and talk at your pace, the mic will not cut off when you pause, then tap again when done. Or press and hold while you talk and let go when done. Say English words as they are.",
 "لغة الكلام":"Speech language","عربي (مصر)":"Arabic (Egypt)","اكتب بإيدك":"Type manually",
 "مثال: امبارح صلحت عطل السخان في ماكينة M92 خط 3 وكانت واقفة ساعتين، وفرت 5000 جنيه":"Example: Yesterday I fixed the heater fault on M92 line 3, it was down 2 hours, saved 5000 EGP",
 "رتّب الكلام في الخانات":"Fill the fields from my words",
