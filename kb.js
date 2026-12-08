@@ -2255,24 +2255,34 @@ window.KB_ENG_B = { families: families, causes: causes, cms: cms, kpis: kpis };
  options: [O("first", "أول مرة", "First time"), O("r2_3", "2-3 مرات", "2-3 times"), O("r4plus", "4 أو أكتر", "4 or more")] },
  { id: "tr_known", ar: "السبب معروف؟", en: "Is the cause known?", type: "single",
  options: [O("confirmed", "معروف ومتأكد", "Known and confirmed"), O("suspected", "شاكك", "Suspected"), O("unknown", "مش معروف", "Unknown")] },
+ { id: "tr_prev", ar: "اتحلت قبل كده بطريقة ورجعت أو ما اختفتش؟", en: "Was it tried before and came back or did not fully go away?", type: "single",
+ options: [O("none", "لأ، أول محاولة", "No, first attempt"), O("jdi", "اتعمل JDI", "A JDI was done"), O("c3", "اتعمل 3C", "A 3C was done"), O("a3", "اتعمل A3", "An A3 was done")] },
  { id: "tr_crit", ar: "فيه أثر على السلامة أو GMP أو المنتج؟", en: "Any safety, GMP or product impact?", type: "single",
  options: [O("none", "لأ", "No"), O("gmp", "GMP / المنتج", "GMP / product"), O("safety", "سلامة (إصابة أو near miss)", "Safety (injury or near miss)")] }
  ];
 
  /* ---------------- tools ---------------- */
  var tools = {
+ "JDI": { ar: "JDI (Just Do It)", en: "JDI (Just Do It)",
+ when: B("مشكلة بسيطة، السبب والحل واضحين ومفيش خطر سلامة أو GMP. نفّذ فوراً وسجّلها في الـaction tracker على الـvisual board.", "Simple problem; cause and fix are obvious; no safety or GMP risk. Act at once and log it in the action tracker on the visual board."),
+ notWhen: B("لو السبب مش واضح، أو اتكررت، أو فيها أثر على المنتج أو السلامة: 3C أو A3. ولو الـJDI ما حلّش المشكلة تماماً: اطلع لـ 3C.", "Not when the cause is unclear, it repeats, or there is product or safety impact: use 3C or A3. If the JDI did not fully remove the problem: go up to 3C."),
+ time: B("في نفس الوردية، ويتقفل خلال يومين بعد ما الفعالية تتأكد.", "Same shift; closed within 2 days once effectiveness is confirmed.") },
  "3C": { ar: "بطاقة 3C", en: "3C card",
- when: B("مشكلة صغيرة أول مرة، السبب واضح أو بيتأكد بسرعة، أثر أقل من 4 ساعات، مفيش خطر سلامة أو GMP مفتوح.", "Small, first-time problem; cause clear or quick to confirm; under 4 h loss; no open safety or GMP risk."),
+ when: B("مشكلة متوسطة التعقيد: السبب مش واضح لكن فريق المنطقة يقدر يلاقيه في الـGemba خلال أيام، أثر أقل من 4 ساعات، ومفيش خطر سلامة أو GMP مفتوح.", "Medium complexity: the cause is not obvious but the area team can find it at the Gemba within days; under 4 h loss; no open safety or GMP risk."),
  notWhen: B("لو اتكررت 4 مرات أو أكتر، أو السبب مش معروف بعد أول فحص، أو فيه أثر على المنتج أو السلامة، أو خسارة كبيرة: استخدم A3.", "Not for 4+ repeats, cause still unknown after first checks, product or safety impact, or big loss: use A3."),
- time: B("15-30 دقيقة، ويتقفل في نفس الوردية أو الأسبوع.", "15-30 min; closed within the shift or week.") },
+ time: B("الاحتواء خلال 24 ساعة، والسبب في الـGemba خلال أسبوع، والقفل خلال أسبوعين بعد التأكد من فعالية الحل.", "Containment within 24 h, cause confirmed at the Gemba within a week, closed within 2 weeks once the fix is proven effective.") },
  "A3": { ar: "ورقة A3", en: "A3",
  when: B("مشكلة بتتكرر، أو كبيرة (أكتر من 4 ساعات أو 20 ألف جنيه)، أو سببها مش معروف، أو فيها GMP/سلامة، أو محتاجة أكتر من قسم.", "Recurring or big problem (>4 h or >20k EGP), unknown cause, GMP / safety impact, or cross-functional."),
  notWhen: B("مش لمشكلة بسيطة سببها واضح (3C)، ولا لفكرة تحسين من غير مشكلة (Kaizen).", "Not for a simple problem with a clear cause (3C) or an improvement idea with no failure (Kaizen)."),
- time: B("2-6 أسابيع، فريق 3-6 أفراد، review أسبوعي، و follow-up 4-8 أسابيع.", "2-6 weeks, team of 3-6, weekly review, 4-8 weeks follow-up.") },
+ time: B("حوالي 60 يوم: Identify أسبوع، السبب الجذري خلال 3 أسابيع، التنفيذ خلال 6، والـAssess لحد القفل. فريق 3-6 وreview أسبوعي.", "About 60 days: Identify in a week, root cause within 3 weeks, execution within 6, then Assess until closure. Team of 3-6, weekly review.") },
  "Kaizen": { ar: "Kaizen (تحسين مستمر)", en: "Kaizen",
- when: B("مفيش عطل لكن فيه loss واضح ممكن يقل: changeover، طاقة، حركة، minor stops، ergonomics. ولازم before/after بالأرقام.", "No failure but a clear loss to cut: changeover, energy, motion, minor stops, ergonomics. Needs before / after numbers."),
+ when: B("مفيش عطل لكن فيه loss واضح ممكن يقل (TIMWOODS: نقل، مخزون، حركة، انتظار، معالجة زيادة، إنتاج زيادة، عيوب، مهارات مش مستغلة). ارسم الهدر بالـMuda grid في الـGemba. Kaizen event لموضوع محتاج فريق من كذا قسم، و Quick Kaizen لفكرة صغيرة. ولازم before/after بالأرقام.", "No failure but a clear loss to cut (TIMWOODS: transport, inventory, motion, waiting, over-processing, over-production, defects, unused skills). Map the waste with the Muda grid at the Gemba. Kaizen event for a topic that needs a cross-functional team; Quick Kaizen for a small idea. Needs before / after numbers."),
  notWhen: B("مش لعطل محتاج root cause (3C/A3). تغيير في ماكينة أو process تحت GMP لازم يعدي على change control.", "Not for a failure needing root cause (3C / A3). Changes to GMP equipment or process go through change control."),
- time: B("Quick Kaizen 1-5 أيام. Kaizen event ورشة 3-5 أيام. تأكيد النتيجة بعد 4 أسابيع.", "Quick Kaizen 1-5 days. Kaizen event 3-5 day workshop. Confirm results after 4 weeks.") }
+ time: B("Quick Kaizen: 1-5 أيام. Kaizen event: تحضير 2-4 أسابيع، ورشة 3-5 أيام، ومتابعة 30 يوم لحد ما النتيجة تتأكد والـstandard يتثبت. فكرة صغيرة من غير فريق: كارت CI.", "Quick Kaizen: 1-5 days. Kaizen event: 2-4 weeks preparation, 3-5 day workshop, then a 30-day follow-up until the result is confirmed and the standard locked in. A small idea with no team: a CI card.") },
+ "DMAIC": { ar: "DMAIC (Six Sigma)", en: "DMAIC (Six Sigma)",
+ when: B("المشكلة ما اتحلتش بـA3، أو السبب محتاج بيانات وإحصاء (تباين، عوامل كتير متداخلة)، أو الأثر كبير على كذا قسم. مشروع بقيادة Green Belt أو Black Belt مع Sponsor.", "The problem was not solved by an A3, or the cause needs data and statistics (variation, many interacting factors), or the impact is large and cross-functional. A project led by a Green or Black Belt with a sponsor."),
+ notWhen: B("مش لمشكلة سببها واضح أو ممكن تتحل بـJDI أو 3C أو A3. ولو الحل معروف والموضوع تنفيذ بس: Project management.", "Not for a problem with an obvious cause, or one a JDI, 3C or A3 can solve. If the solution is known and only needs doing: project management."),
+ time: B("3-6 شهور (افتراضي 120 يوم): Define أسبوعين، Measure لحد 6 أسابيع، Analyze لحد 10، Improve لحد 14، Control لحد القفل.", "3-6 months (default 120 days): Define 2 weeks, Measure to week 6, Analyze to week 10, Improve to week 14, Control to closure.") }
  };
 
  /* ---------------- flows ---------------- */

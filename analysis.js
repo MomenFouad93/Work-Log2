@@ -8,7 +8,8 @@ const isIssue=e=>!!e&&ISSUE_CATS.includes(e.category);
 const suggestType=e=>e&&/Kaizen|Cost Saving/.test(e.category)?"Kaizen":((+e.dt||0)>=4||(+e.sav||0)>=20000)?"A3":"3C";
 const KZ_CATS=["Kaizen / Improvement","Cost Saving"];
 const T2=(ar,en)=>isEN()?(window.I18N&&I18N.isFR()?I18N.fr(en):en):ar;
-const TYPES=["3C","A3","Kaizen"],TCOL={"3C":"#47BFD9",A3:"#F55B41",Kaizen:"#91C361"};
+const TYPES=["JDI","3C","A3","Kaizen","DMAIC"],COACHED=["3C","A3","Kaizen"],TCOL={JDI:"#FDC300","3C":"#47BFD9",A3:"#F55B41",Kaizen:"#91C361",DMAIC:"#9B7DCD"};
+const coached=()=>COACHED.includes(AD.type);
 const KZ_KIND={quick:"Quick Kaizen",event:"Kaizen Event",standard:"Standard Kaizen"};
 const KZ_STD=[["sop","SOP updated"],["opl","OPL / one-point lesson"],["pm","PM checklist updated"],["training","Team trained"],["visual","Visual control"]];
 const A3_IMPACT=[["Q","جودة"],["C","تكلفة"],["D","تسليم"],["S","سلامة"],["CSR","CSR"],["E","بيئة"]];
@@ -41,6 +42,9 @@ const blankRows=n=>arr(n,()=>({activity:"",who:"",start:"",due:"",status:""}));
 const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?`${m[3]}/${m[2]}/${m[1]}`:(s||"")};
 
 function blankData(type){
+  if(type==="JDI")return{jdi:{problem:"",gemba:"",action:"",owner:"",due:"",pdca:"",effective:"",evidence:""}};
+  if(type==="DMAIC")return{dm:{problem:"",goal:"",scope:"",ctq:"",business:"",sponsor:"",lead:"",belt:"",team:"",metric:"",unit:"",baseline:"",target:"",data_plan:"",msa:"",
+    sipoc:"",voc:"",risk:"",causes:"",verified:"",solutions:"",pilot:"",result:"",control_plan:"",owner:"",sop:"",sustain:"",gates:{D:"",M:"",A:"",I:"",C:""}}};
   if(type==="Kaizen")return{kz:{no:"",title:"",area:"",machine:"",leader:"",team:"",start:today(),end:"",kind:"quick",loss:[],impact:[],before:"",target:"",whys:["","","",""],root_cause:"",improvement:"",after:"",
     results:arr(4,()=>({kpi:"",unit:"",before:"",after:""})),benefit_egp:"",benefit_h:"",intangible:"",std:[],std_note:"",horizontal:"",prepared:"",prepared_date:"",checked:"",checked_date:"",approved:"",approved_date:""}};
   if(type==="3C")return{c3:{initials:"",date:today(),concern:"",cause:"",containment:"",countermeasure:"",observations:""}};
@@ -48,13 +52,24 @@ function blankData(type){
     fishbone:{materials:[],methods:[],man:[],machines:[],nature:[],measurement:[]},plausible:"",whys:["","","","",""],root_cause:"",ideas:arr(9,()=>({text:"",impact:"",effort:""})),solution:"",
     actions:blankRows(8),metrics:arr(3,()=>({name:"",baseline:"",goal:"",current:""})),comments:"",followups:blankRows(4)}};
 }
+function setOwner(A,p){const d=A.data;if(d.c3)d.c3.initials=initials(p.name);else if(d.a3)d.a3.originator=p.name||"";else if(d.kz)d.kz.leader=p.name||"";
+  else if(d.jdi){d.jdi.owner=p.name||"";d.jdi.due=METH.addDays(A.opened||today(),METH.days("JDI"))}else if(d.dm)d.dm.lead=p.name||""}
+/* text carried up when a problem is escalated (JDI -> 3C -> A3 -> DMAIC) */
+function srcText(s){const t=srcText0(s),iv=s.iv&&s.iv.sym&&s.iv.sym.t||"";return t&&t!==s.title?t:(iv||t)}
+function srcText0(s){const d=s.data||{};
+  if(d.jdi)return [d.jdi.problem,d.jdi.action?"JDI tried: "+d.jdi.action+" (problem not gone)":"",d.jdi.evidence].filter(Boolean).join("\n");
+  if(d.c3)return [d.c3.concern,d.c3.cause?"Cause (3C): "+d.c3.cause:"",d.c3.countermeasure?"Countermeasure tried: "+d.c3.countermeasure+" (problem not gone)":""].filter(Boolean).join("\n");
+  if(d.a3)return [d.a3.redefined||d.a3.what,d.a3.root_cause?"Root cause (A3): "+d.a3.root_cause:"",d.a3.solution?"Solution tried: "+d.a3.solution+" (problem not gone)":""].filter(Boolean).join("\n");
+  return s.title||""}
 function initials(n){return String(n||"").trim().split(/\s+/).map(w=>w[0]||"").join("").toUpperCase().slice(0,3)}
 
 /* ---------- storage ---------- */
 const ANS=()=>(S.analyses=S.analyses||[]);
 function anSave(){const i=ANS().findIndex(x=>x.id===AD.id);AD.updated=new Date().toISOString();if(i>=0)ANS()[i]=AD;else ANS().push(AD);save()}
 function anOf(entryId){return ANS().filter(a=>a.entryId===entryId)}
-function cleanAnalysis(a){
+function cleanAnalysis(a){const o=cleanAnalysis0(a);if(!o)return o;const d=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:"";
+  o.opened=d(a.opened)||o.date;o.closedOn=d(a.closedOn);if(TYPES.includes(a.esc))o.esc=a.esc;if(a.from&&/^AN-[\w-]{1,40}$/.test(String(a.from)))o.from=String(a.from);return o}
+function cleanAnalysis0(a){
   if(!a||typeof a!=="object"||!/^AN-/.test(String(a.id||""))||!TYPES.includes(a.type))return null;
   const b=blankData(a.type),d=a.data||{};
   const merge=(t,s)=>{if(Array.isArray(t)){if(!Array.isArray(s))return t;return t.map((x,i)=>i in s?merge(x,s[i]):x).concat(s.length>t.length&&typeof t[0]!=="object"?s.slice(t.length).map(String).slice(0,8):[])}
@@ -84,34 +99,60 @@ function cleanCz(z){if(!z||typeof z!=="object")return{};let j;try{j=JSON.stringi
   return out}
 /* ---------- start / wizard ---------- */
 let AD=null,anStep=0,anFrom=null;
-function startAnalysis(type,entry,tri){
+function startAnalysis(type,entry,tri,src){
   const e=entry||null,ex=e&&anOf(e.id).find(a=>a.type===type);
   if(ex){openWizard(ex,0);return}
-  AD={id:uid(),entryId:e?e.id:null,type,title:e?e.title:"",machine:e?e.machine:"",date:e?e.date:today(),data:blankData(type),qa:{},iv:{},cz:{},cat:e?e.category:"",updated:"",status:"draft"};
+  AD={id:uid(),entryId:e?e.id:null,type,title:e?e.title:"",machine:e?e.machine:"",date:e?e.date:today(),opened:today(),data:blankData(type),qa:{},iv:{},cz:{},cat:e?e.category:"",updated:"",status:"draft"};
   if(tri&&Object.keys(tri).length)AD.tri=Object.assign({},tri);
   if(tri){if(tri.tr_rep&&type!=="Kaizen")AD.iv.rep={v:tri.tr_rep};if(!e&&tri.tr_crit==="gmp")AD.cat="GMP / Quality";if(!e&&tri.tr_crit==="safety")AD.cat="Safety";if(type==="Kaizen"&&tri.tr_size)AD.iv.kz_kind={v:tri.tr_size==="small"?"quick":"event"}}
   if(e){const d=String(e.desc||e.title||"").slice(0,500);if(type==="Kaizen")AD.iv.kz_before={t:d};else{AD.iv.sym={t:d};if(+e.dt)AD.iv.dur={v:String(e.dt)}}}
-  const p=S.profile||{};
-  if(type==="3C")AD.data.c3.initials=initials(p.name);else if(type==="A3")AD.data.a3.originator=p.name||"";else AD.data.kz.leader=p.name||"";
+  const p=S.profile||{};setOwner(AD,p);
+  if(e&&AD.data.jdi)AD.data.jdi.problem=String(e.desc||e.title||"").slice(0,800);
+  if(e&&AD.data.dm)AD.data.dm.problem=String(e.desc||e.title||"").slice(0,800);
+  if(src){AD.from=src.id;AD.title=src.title;AD.machine=src.machine;AD.cat=src.cat||AD.cat;const tx=srcText(src).slice(0,1200);
+    if(type==="DMAIC"){AD.data.dm.problem=tx;if(src.data&&src.data.a3)AD.data.dm.causes=src.data.a3.root_cause||""}else if(tx)AD.iv.sym={t:tx.slice(0,800)}}
   openWizard(AD,0);
 }
 function openWizard(a,step){AD=a;anStep=step||0;$("#anWiz").classList.add("show");renderStep()}
 const IVW=[()=>T2("أسئلة سريعة (اختيارات)","Quick questions (tap)"),stepIv],COA=[()=>T2("المساعد: راجع وفكّر معايا","Coach: review and think it through"),stepCoach];
+function headHtml(){
+  if(AD.entryId)return `<div class="hint" style="background:#E8EEFB;color:#242269" dir="auto">${esc(AD.title)} · ${esc(AD.machine)}</div>`;
+  return `<label>${T2("العنوان","Title")}</label><input id="gTitle" dir="auto" value="${esc(AD.title||"")}"><label>${T2("الماكينة","Machine")}</label><select id="gMach"><option value="">${T2("اختار","Choose")}</option>${machines().map(m=>`<option ${m.name===AD.machine?"selected":""}>${esc(m.name)}</option>`).join("")}</select>`}
+const chipsOf=(attr,list,cur)=>`<div class="chips">${list.map(([v,n])=>`<button type="button" ${attr}="${v}" class="${cur===v?"on":""}">${n}</button>`).join("")}</div>`;
+function stepJdiAct(){const j=AD.data.jdi;
+  return fieldsStep([["jdi.action",T2("الإجراء اللي هتعمله دلوقتي","The action you will do now"),"ta",4],["jdi.owner",T2("مين هيعمله","Owner"),"in"],["jdi.due",T2("الميعاد (المعيار: خلال يومين)","Due (standard: within 2 days)"),"date"]])
+   +`<label>${T2("الحالة (PDCA)","Status (PDCA)")}</label>`+chipsOf("data-pdca",[["P","Plan"],["D","Do"],["C","Check"],["A","Act"]],j.pdca)}
+function stepJdiChk(){const j=AD.data.jdi;
+  return `<label>${T2("المشكلة اختفت تماماً؟","Did the problem fully disappear?")}</label>`+chipsOf("data-eff",[["yes",T2("أيوه","Yes")],["no",T2("لأ","No")]],j.effective)
+   +fieldsStep([["jdi.evidence",T2("الدليل: شفت إيه أو قست إيه بعد الإجراء؟","Evidence: what did you see or measure after the action?"),"ta",3]])
+   +(j.effective==="no"?`<div class="hint">${T2("ما تقفلهاش. حسب شجرة القرار اطلع لـ 3C: احتواء، سبب في الـGemba، وحل دائم.","Do not close it. Per the decision tree, go up to a 3C: containment, cause at the Gemba, permanent fix.")}</div><button type="button" class="btn main block" id="escBtn">${T2("صعّدها لـ 3C","Escalate to 3C")}</button>`:"")}
+function gate(k,i){const g=AD.data.dm.gates[k],p=METH.plan(AD),m=p.ms[i];
+  return `<div class="hint" style="background:#F1ECFA;color:#4B2E83">${T2("ميعاد المرحلة حسب المعيار","Phase due per standard")}: <b>${m?dmy(m.date):""}</b></div><div class="chips"><button type="button" data-gate="${k}" class="${g?"on":""}">${g?T2("الـSponsor وافق على المرحلة ","Tollgate approved ")+dmy(g):T2("الـSponsor وافق على المرحلة (Tollgate)","Tollgate approved by the sponsor")}</button></div>`}
+function dmStep(k,i,list,extra){return ()=>(k==="D"?headHtml():"")+fieldsStep(list)+(extra?extra():"")+gate(k,i)}
 function stepsOf(){
+  if(AD.type==="JDI")return[[()=>T2("المشكلة والـGemba","Problem and Gemba"),()=>headHtml()+fieldsStep([["jdi.problem",T2("إيه المشكلة؟ وإيه المفروض يكون (المعيار)؟","What is the problem? What should it be (standard)?"),"ta",4],["jdi.gemba",T2("شفت إيه في الـGemba؟","What did you see at the Gemba?"),"ta",3]])],
+    [()=>T2("الإجراء (Just do it)","Action (just do it)"),stepJdiAct],[()=>T2("اتأكد من الفعالية","Check effectiveness"),stepJdiChk]];
+  if(AD.type==="DMAIC")return[
+    [()=>"Define",dmStep("D",0,[["dm.problem","Problem statement","ta",3],["dm.goal",T2("الهدف (SMART: رقم وميعاد)","Goal (SMART: number and date)"),"ta",2],["dm.scope","Scope (in / out)","ta",2],["dm.sipoc","SIPOC (Suppliers, Inputs, Process, Outputs, Customers)","ta",3],["dm.voc",T2("صوت العميل (VOC) ← CTQ","Voice of the customer (VOC) → CTQ"),"ta",2],["dm.ctq","CTQ (Critical to Quality)","in"],["dm.business","Business case","ta",2],["dm.sponsor","Sponsor / Champion","in"],["dm.lead",T2("قائد المشروع","Project lead"),"in"],["dm.team",T2("الفريق","Team"),"in"]],
+      ()=>`<label>${T2("مستوى قائد المشروع","Lead belt level")}</label>`+chipsOf("data-belt",[["GB","Green Belt"],["BB","Black Belt"]],AD.data.dm.belt))],
+    [()=>"Measure",dmStep("M",1,[["dm.metric",T2("المؤشر (Y) وتعريفه التشغيلي","Metric (Y) and its operational definition"),"ta",2],["dm.unit",T2("الوحدة","Unit"),"in"],["dm.data_plan",T2("خطة جمع البيانات (إيه، منين، كام عينة، مين)","Data collection plan (what, where, sample size, who)"),"ta",3],["dm.msa",T2("نظام القياس اتأكد قبل الـbaseline؟ (MSA / Gage R&R)","Measurement system proven before the baseline? (MSA / Gage R&R)"),"ta",2],["dm.baseline",T2("الـBaseline والـcapability (Cpk أو DPMO)","Baseline and capability (Cpk or DPMO)"),"ta",2]])],
+    [()=>"Analyze",dmStep("A",2,[["dm.causes",T2("الأسباب الجذرية المحتملة (Xs)","Potential root causes (Xs)"),"ta",4],["dm.verified",T2("اتأكدت إزاي بالبيانات؟ (Pareto، hypothesis test، regression)","How verified with data? (Pareto, hypothesis test, regression)"),"ta",3]])],
+    [()=>"Improve",dmStep("I",3,[["dm.solutions",T2("الحلول المختارة","Selected solutions"),"ta",3],["dm.risk",T2("تقييم مخاطر الحل (FMEA) و change control وموافقة الـQA","Solution risk (FMEA), GMP change control and QA approval"),"ta",2],["dm.pilot",T2("التجربة (Pilot): فين وإمتى","Pilot: where and when"),"ta",2],["dm.result",T2("النتيجة مقابل الـbaseline","Result vs baseline"),"ta",2]])],
+    [()=>"Control",dmStep("C",4,[["dm.control_plan","Control plan (SPC / checks / reaction plan)","ta",3],["dm.owner",T2("صاحب العملية بعد التسليم","Process owner after handover"),"in"],["dm.sop",T2("الـSOP اللي اتعدلت","SOPs updated"),"in"],["dm.sustain",T2("متابعة بعد القفل: المؤشر بعد 3 شهور","Post-closure check: metric after 3 months"),"ta",2]])]];
   if(AD.type==="3C")return[IVW,COA,[()=>"1. Concern",()=>fieldsStep([["c3.concern",T2("إيه المشكلة أو الانحراف؟ وإيه المعيار المتوقع؟","What is the problem/deviation? What is the standard?"),"ta",6]])],
-   [()=>"2. Cause",stepCause],[()=>"3A. Containment",()=>fieldsStep([["c3.containment",T2("حل مؤقت يوقف الأعراض دلوقتي. هل بيمنع المشكلة تنتشر؟","Temporary fix for the symptom. Does it stop the problem spreading?"),"ta",6]])],
+   [()=>"3A. Containment",()=>fieldsStep([["c3.containment",T2("اتصرف فوراً: حل مؤقت يوقف الأعراض ويحمي المنتج والعميل. هل بيمنع المشكلة تنتشر؟","Act immediately: a temporary fix that stops the symptom and protects product and customer. Does it stop the problem spreading?"),"ta",6]])],[()=>"2. Cause",stepCause],
    [()=>"3B. Countermeasure",()=>fieldsStep([["c3.countermeasure",T2("حل دائم يشيل السبب الجذري. كل إجراء ومين هيعمله وإمتى","Permanent fix for the root cause: each action, who and when"),"ta",7]])],
    [()=>T2("ملاحظات وتأكيد","Observations and sign-off"),()=>fieldsStep([["c3.observations",T2("فحوصات اتعملت، ملاحظات، معلومات جديدة","Checks done, observations, new insights"),"ta",4],["c3.initials",T2("الحروف الأولى","Initials"),"in"],["c3.date",T2("التاريخ","Date"),"date"]])]];
   if(AD.type==="Kaizen")return[IVW,COA,[()=>T2("بيانات الـKaizen","Kaizen details"),stepKzHead],[()=>T2("1-2. الوضع الحالي والهدف","1-2. Before and target"),()=>fieldsStep([["kz.before",T2("الوضع الحالي بالأرقام (Before)","Current situation with numbers (Before)"),"ta",6],["kz.target",T2("الهدف بالأرقام","Target with numbers"),"ta",3]])],
    [()=>T2("3. السبب الجذري (ليه-ليه)","3. Root cause (why-why)"),()=>[0,1,2,3].map(i=>`<label>Why ${i+1}?</label><input data-p="kz.whys.${i}" dir="auto" value="${val("kz.whys."+i)}">`).join("")+fieldsStep([["kz.root_cause","Root cause","ta",2]])],
    [()=>T2("4-5. التحسين والوضع بعده","4-5. Improvement and after"),()=>fieldsStep([["kz.improvement",T2("التحسين اللي اتعمل وإزاي","What was changed and how"),"ta",6],["kz.after",T2("الوضع بعد التحسين بالأرقام","Situation after, with numbers"),"ta",4]])],
    [()=>T2("6. النتائج","6. Results"),stepKzRes],[()=>T2("7-8. التثبيت والتوقيع","7-8. Standardize and sign-off"),stepKzStd]];
-  return[IVW,COA,[()=>T2("البيانات الأساسية","Basic data"),stepHead],[()=>T2("وصف المشكلة 4W2H","Problem description 4W2H"),stepProb],[()=>T2("أسباب محتملة (Fishbone)","Potential causes (Fishbone)"),stepFish],[()=>"5 Whys",stepWhys],[()=>T2("أفكار الحلول","Solution ideas"),stepIdeas],[()=>T2("خطة التنفيذ","Action plan"),()=>rowsStep("a3.actions","Action Plan",8)],[()=>T2("التقييم والمتابعة","Assessment and follow-up"),stepAssess]];
+  return[IVW,COA,[()=>T2("البيانات الأساسية","Basic data"),stepHead],[()=>T2("وصف المشكلة 5W2H","Problem description 5W2H"),stepProb],[()=>T2("أسباب محتملة (Fishbone)","Potential causes (Fishbone)"),stepFish],[()=>"5 Whys",stepWhys],[()=>T2("أفكار الحلول","Solution ideas"),stepIdeas],[()=>T2("خطة التنفيذ","Action plan"),()=>rowsStep("a3.actions","Action Plan",8)],[()=>T2("التقييم والمتابعة","Assessment and follow-up"),stepAssess]];
 }
 function stepIv(){return window.COACH?COACH.interviewHtml(AD):'<div class="hint">coach.js missing</div>'}
 function stepCoach(){if(AD.qa&&Object.keys(AD.qa).length&&!Object.keys(AD.iv||{}).length)seedFromQA();return window.COACH?COACH.coachHtml(AD):""}
 function switchTool(t){if(!TYPES.includes(t)||t===AD.type)return;const filled=JSON.stringify(AD.data).replace(/"(date|opened|start|kind)":"[^"]*"/g,"").match(/"[^"]{3,}"(?=[,}\]])/g);if(filled&&filled.length>6&&!confirm(T2("النموذج فيه كلام. التحويل هيبدأ نموذج جديد بنفس الإجابات. تمام؟","The sheet has content. Switching starts a new sheet from the same answers. OK?")))return;
-  AD.type=t;AD.data=blankData(t);const p=S.profile||{};if(t==="3C")AD.data.c3.initials=initials(p.name);else if(t==="A3")AD.data.a3.originator=p.name||"";else AD.data.kz.leader=p.name||"";delete AD.cz.pc;delete AD.cz.pk;anSave();anStep=0;renderStep();toast(T2("اتحوّل لـ","Switched to ")+t+T2(". كمّل الأسئلة",". Complete the questions"))}
+  AD.type=t;AD.data=blankData(t);const p=S.profile||{};setOwner(AD,p);delete AD.cz.pc;delete AD.cz.pk;anSave();anStep=0;renderStep();toast(T2("اتحوّل لـ","Switched to ")+t+T2(". كمّل الأسئلة",". Complete the questions"))}
 function renderStep(){
   if(window.COACH&&renderStep.last!==AD.id+"|"+anStep)COACH.stopMic(); /* same step redrawn (an option tapped): the mic keeps going */
   const st=stepsOf();anStep=Math.max(0,Math.min(anStep,st.length-1));
@@ -119,13 +160,13 @@ function renderStep(){
   $("#anProg").innerHTML=st.map((s,i)=>`<i class="${i<anStep?"d":i===anStep?"c":""}"></i>`).join("");
   $("#anStepName").textContent=T2(`خطوة ${anStep+1} من ${st.length}: `,`Step ${anStep+1} of ${st.length}: `)+st[anStep][0]();
   const keep=$("#anBody").scrollTop,same=renderStep.last===AD.id+"|"+anStep;renderStep.last=AD.id+"|"+anStep;
-  $("#anBody").innerHTML=st[anStep][1]();bindBody();
+  $("#anBody").innerHTML=(window.METH?METH.banner(AD):"")+st[anStep][1]();bindBody();
   const rr=()=>{renderStep()};
-  if(anStep===0&&window.COACH)COACH.bindInterview($("#anBody"),AD,rr);
-  else if(anStep===1&&window.COACH)COACH.bindCoach($("#anBody"),AD,rr,switchTool,()=>{anSave();anStep=2;renderStep();toast(T2("النموذج اتملى. راجع كل خطوة وعدّل","Sheet filled. Review each step and edit"))});
+  if(anStep===0&&window.COACH&&coached())COACH.bindInterview($("#anBody"),AD,rr);
+  else if(anStep===1&&window.COACH&&coached())COACH.bindCoach($("#anBody"),AD,rr,switchTool,()=>{anSave();anStep=2;renderStep();toast(T2("النموذج اتملى. راجع كل خطوة وعدّل","Sheet filled. Review each step and edit"))});
   else if(window.COACH)COACH.addMics($("#anBody"));
   $("#anBack").style.visibility=anStep?"visible":"hidden";
-  $("#anNext").textContent=anStep===st.length-1?T2("خلّص وشوف النموذج","Finish and view the sheet"):anStep===1?T2("ارسم النموذج وكمّل","Build sheet and continue"):T2("التالي","Next");
+  $("#anNext").textContent=anStep===st.length-1?T2("خلّص وشوف النموذج","Finish and view the sheet"):anStep===1&&coached()?T2("ارسم النموذج وكمّل","Build sheet and continue"):T2("التالي","Next");
   $("#anBody").scrollTop=same?keep:0;
 }
 function bindBody(){
@@ -138,6 +179,18 @@ function bindBody(){
   $$("#anBody [data-kzi]").forEach(b=>b.onclick=()=>{tg(AD.data.kz.impact,b.dataset.kzi);b.classList.toggle("on")});
   $$("#anBody [data-kzl]").forEach(b=>b.onclick=()=>{tg(AD.data.kz.loss,b.dataset.kzl);b.classList.toggle("on")});
   $$("#anBody [data-kzs]").forEach(b=>b.onclick=()=>{tg(AD.data.kz.std,b.dataset.kzs);b.classList.toggle("on")});
+  const gt=$("#gTitle");if(gt)gt.oninput=()=>{AD.title=gt.value.trim()};const gm=$("#gMach");if(gm)gm.onchange=()=>{AD.machine=gm.value};
+  $$("#anBody [data-pdca]").forEach(b=>b.onclick=()=>{AD.data.jdi.pdca=AD.data.jdi.pdca===b.dataset.pdca?"":b.dataset.pdca;renderStep()});
+  $$("#anBody [data-eff]").forEach(b=>b.onclick=()=>{AD.data.jdi.effective=AD.data.jdi.effective===b.dataset.eff?"":b.dataset.eff;renderStep()});
+  $$("#anBody [data-belt]").forEach(b=>b.onclick=()=>{AD.data.dm.belt=AD.data.dm.belt===b.dataset.belt?"":b.dataset.belt;renderStep()});
+  $$("#anBody [data-gate]").forEach(b=>b.onclick=()=>{const d=AD.data.dm,g=d.gates,k=b.dataset.gate,ks="DMAIC",i=ks.indexOf(k);
+    if(g[k]){if(ks.slice(i+1).split("").some(x=>g[x])){toast(T2("فيه مرحلة بعدها اتوافق عليها. الغيها الأول","A later phase is already approved. Undo it first"));return}g[k]="";anSave();renderStep();return}
+    if(i>0&&!g[ks[i-1]]){toast(T2("لازم المرحلة اللي قبلها تتوافق الأول","The previous phase must be approved first"));return}
+    const need={D:["problem","goal","scope","ctq","sponsor"],M:["data_plan","msa","baseline"],A:["verified"],I:["pilot","result"],C:["control_plan","owner"]}[k].filter(f=>!String(d[f]||"").trim());
+    const NM={problem:"Problem statement",goal:"Goal",scope:"Scope",ctq:"CTQ",sponsor:"Sponsor",data_plan:"Data plan",msa:"MSA",baseline:"Baseline",verified:"Verified by data",pilot:"Pilot",result:"Result",control_plan:"Control plan",owner:"Process owner"};
+    if(need.length){toast(T2("كمّل الأول: ","Fill in first: ")+need.map(f=>NM[f]||f).join(", "));return}
+    g[k]=today();anSave();renderStep()});
+  const eb=$("#escBtn");if(eb)eb.onclick=()=>{const src=AD;src.closedOn=today();src.esc=METH.NEXT[src.type];anSave();$("#anWiz").classList.remove("show");startAnalysis(METH.NEXT[src.type],src.entryId?S.entries.find(x=>x.id===src.entryId):null,null,src)};
   $$("#anBody [data-fish]").forEach(el=>{el.oninput=()=>{AD.data.a3.fishbone[el.dataset.fish]=el.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,6)}});
   const sg=$("#anSolSug");if(sg)sg.onclick=()=>{const l=AD.data.a3.ideas.map((x,i)=>[x,i+1]).filter(([x])=>x.text&&x.impact==="H"&&x.effort==="L");AD.data.a3.solution=l.length?"Quick win(s): "+l.map(([x,i])=>i+". "+x.text).join("; "):AD.data.a3.solution;renderStep()};
 }
@@ -214,8 +267,8 @@ function seedFromQA(){
 function wizNext(){
   const st=stepsOf();
   if(anStep===0&&!AD.machine&&!AD.entryId){toast(T2("اختار الماكينة الأول","Choose the machine first"));return}
-  if(anStep===1&&window.COACH)COACH.build(AD,false);
-  if(!AD.title)AD.title=(AD.data.a3&&AD.data.a3.what||AD.data.c3&&AD.data.c3.concern||AD.data.kz&&AD.data.kz.before||"").split(/[.\n]/)[0].slice(0,80)||T2("تحليل","Analysis");
+  if(anStep===1&&window.COACH&&coached())COACH.build(AD,false);
+  if(!AD.title)AD.title=(AD.data.a3&&AD.data.a3.what||AD.data.c3&&AD.data.c3.concern||AD.data.kz&&AD.data.kz.before||AD.data.jdi&&AD.data.jdi.problem||AD.data.dm&&AD.data.dm.problem||"").split(/[.\n]/)[0].slice(0,80)||T2("تحليل","Analysis");
   anSave();
   if(anStep>=st.length-1){$("#anWiz").classList.remove("show");AD.status="done";anSave();openView(AD);renderAn();return}
   anStep++;renderStep();
@@ -252,7 +305,7 @@ function a3Html(A){
   const w=a.whys.map(x=>`<div class="r"><div class="l w">Why?</div><div class="v" dir="auto">${esc(x)}</div></div>`).join("");
   const pad=(l,n)=>l.concat(blankRows(Math.max(0,n-l.length)));
   return `<div class="a3 shx"><div class="top"><div class="tt"><b>A3</b> Problem Solving</div><table class="hd"><tr><th>Originator</th><td>${esc(a.originator)}</td><th>Scope</th><td colspan="7" dir="auto">${esc(a.scope)}</td></tr><tr><th>Opening Date</th><td>${esc(dmy(a.opened))}</td><th>Process Name</th><td colspan="7" dir="auto">${esc(a.process)}</td></tr><tr><th>Closing Date</th><td>${esc(dmy(a.closed))}</td><th>6D impact</th><td></td>${imp}</tr></table></div>
-  <div class="cols"><div class="col"><div class="sbar b1">IDENTIFY</div><div class="sub s1">Problem description - 4W2H</div>
+  <div class="cols"><div class="col"><div class="sbar b1">IDENTIFY</div><div class="sub s1">Problem description - 5W2H</div>
   ${lab("What happened?",nl(a.what))}<div class="r2">${lab("Who? (detect it)",esc(a.who))}${lab("Where did it occur?",esc(a.where))}</div><div class="r2">${lab("When?",esc(dmy(a.when_date))+" "+esc(a.when_time))}${lab("How do we know?",esc(a.how_know))}</div>${lab("How much? (KPI, Losses, Time, EGP)",nl(a.how_much))}${lab("Redefine problem statement",nl(a.redefined))}
   <div class="sub s1">Potential primary causes analysis - Fishbone Diagram</div>${fishSvg(a)}${lab("More plausible primary cause",nl(a.plausible))}<div class="sub s1">Root Cause Analysis - 5 Why's</div>${w}${lab("Selected Root Cause",nl(a.root_cause))}</div>
   <div class="col"><div class="sbar b2">DEVELOP</div><div class="sub s2">Divergent Thinking - Brainstorming, Reverse Brainstorming</div><div class="pills"><span>Maximize <b>QUANTITY</b></span><span>No <b>JUDGMENT</b></span><span>Be <b>CREATIVE</b></span><span>Be <b>ORIGINAL</b></span><span>Be <b>INNOVATIVE</b></span><span>Think <b>OUTSIDE</b> the BOX</span></div><div class="sub s2">Convergent Thinking - Prioritization Matrix</div><div class="pills"><span><b>COMBINE</b> ideas</span><span><b>ENRICH</b> ideas</span><span>Make ideas <b>REALISTIC</b></span><span>Judge <b>OBJECTIVELY</b></span><span><b>CHOOSE</b> 1 solution</span></div>
@@ -282,21 +335,48 @@ function kzHtml(A){
   <div class="kzc"><div class="kb"><div class="kbh"><span>7</span>Standardization &amp; sustain</div><div class="kzs"><div>${std}</div><div dir="auto"><b>Note:</b> ${nl(k.std_note)}<br><b>Horizontal deployment:</b> ${nl(k.horizontal)}</div></div></div>
   <div class="kb"><div class="kbh"><span>8</span>Sign-off</div><table class="kzr"><tr><th>Prepared by</th><th>Checked by</th><th>Approved by</th></tr><tr><td dir="auto">${esc(k.prepared)}</td><td dir="auto">${esc(k.checked)}</td><td dir="auto">${esc(k.approved)}</td></tr><tr><td>${esc(dmy(k.prepared_date))}</td><td>${esc(dmy(k.checked_date))}</td><td>${esc(dmy(k.approved_date))}</td></tr></table></div></div></div>`;
 }
-const sheetHtml=A=>A.type==="3C"?c3Html(A):A.type==="Kaizen"?kzHtml(A):a3Html(A);
+function gsRow(l,v){return `<tr><th>${l}</th><td dir="auto">${nl(v)}</td></tr>`}
+function gsHead(t,sub,A){return `<div class="gst"><b>${t}</b><span>${sub}</span><img src="logo.png" alt="Servier"></div><table class="gsh"><tr><th>Title</th><td dir="auto">${esc(A.title)}</td><th>Machine</th><td dir="auto">${esc(A.machine)}</td></tr><tr><th>Opened</th><td>${esc(dmy(A.opened||A.date))}</td><th>Due (standard)</th><td>${esc(dmy(METH.plan(A).due))}</td></tr></table>`}
+function jdiHtml(A){const j=A.data.jdi,pd=["P","D","C","A"].map(x=>`<span class="pd ${j.pdca&&"PDCA".indexOf(x)<="PDCA".indexOf(j.pdca)?"on":""}">${x}</span>`).join("");
+  return `<div class="gs shx">${gsHead("JDI","Just Do It · action tracker",A)}<table class="gsb">${gsRow("Problem / standard",j.problem)}${gsRow("Gemba observation",j.gemba)}${gsRow("Action",j.action)}
+  <tr><th>Owner</th><td dir="auto">${esc(j.owner)}</td></tr><tr><th>Date</th><td>${esc(dmy(j.due))}</td></tr><tr><th>Status (PDCA)</th><td><div class="pds">${pd}</div></td></tr>
+  <tr><th>Problem fully disappeared?</th><td>${j.effective==="yes"?"Yes":j.effective==="no"?"No: escalate to 3C":""}</td></tr>${gsRow("Evidence",j.evidence)}</table>
+  <div class="gsn">Only close the action when the effectiveness was confirmed.</div></div>`}
+function dmHtml(A){const d=A.data.dm,g=d.gates,ph=(k,n,rows)=>`<div class="dmp"><div class="dmh">${n}${g[k]?` <small>✓ ${esc(dmy(g[k]))}</small>`:""}</div><table class="gsb">${rows}</table></div>`;
+  return `<div class="gs dm shx">${gsHead("DMAIC","Six Sigma project storyboard"+(d.belt?" · "+(d.belt==="BB"?"Black Belt":"Green Belt")+" led":""),A)}<div class="dmg">
+  ${ph("D","Define",gsRow("Problem statement",d.problem)+gsRow("Goal (SMART)",d.goal)+gsRow("Scope",d.scope)+gsRow("SIPOC",d.sipoc)+gsRow("VOC → CTQ",d.voc)+gsRow("CTQ",d.ctq)+gsRow("Business case",d.business)+gsRow("Sponsor",d.sponsor)+gsRow("Lead",d.lead)+gsRow("Team",d.team))}
+  ${ph("M","Measure",gsRow("Metric (Y)",d.metric+(d.unit?" ("+d.unit+")":""))+gsRow("Data plan",d.data_plan)+gsRow("MSA",d.msa)+gsRow("Baseline / capability",d.baseline))}
+  ${ph("A","Analyze",gsRow("Root causes (Xs)",d.causes)+gsRow("Verified by",d.verified))}
+  ${ph("I","Improve",gsRow("Solutions",d.solutions)+gsRow("Risk / change control",d.risk)+gsRow("Pilot",d.pilot)+gsRow("Result vs baseline",d.result))}
+  ${ph("C","Control",gsRow("Control plan",d.control_plan)+gsRow("Process owner",d.owner)+gsRow("SOPs",d.sop)+gsRow("Post-closure check",d.sustain))}</div></div>`}
+const sheetHtml=A=>A.type==="JDI"?jdiHtml(A):A.type==="DMAIC"?dmHtml(A):A.type==="3C"?c3Html(A):A.type==="Kaizen"?kzHtml(A):a3Html(A);
 
 /* ---------- viewer ---------- */
 let VA=null,vz=1;
 function openView(A,readonly){VA=A;vz=Math.min(1,(window.innerWidth-16)/1000);const meta=A.example?`<div class="hint" style="margin:0;font-size:12px;padding:6px 10px">${esc(A.note||"")}</div>`:"";
-  $("#anVTitle").textContent=A.type+" | "+(A.title||"");$("#anVMeta").innerHTML=meta;
+  $("#anVTitle").textContent=A.type+" | "+(A.title||"");
+  const nx=METH.NEXT[A.type],ctl=A.example?"":A.closedOn?`<div class="chips" style="margin:6px 0"><button type="button" id="anVReopen">${T2("افتحه تاني","Reopen")}</button></div>`
+    :`<div class="chips" style="margin:6px 0"><button type="button" id="anVOk">${T2("✓ المشكلة اختفت: اقفل","✓ Problem gone: close")}</button>${nx?`<button type="button" id="anVEsc">${T2("ما اختفتش: صعّد لـ ","Not gone: escalate to ")+(nx==="DMAIC"?T2("DMAIC أو Project management","DMAIC or project management"):nx)}</button>`:""}</div>`;
+  $("#anVMeta").innerHTML=meta+(A.example?"":METH.banner(A,true))+ctl;bindVMeta(A);
+  $("#anVXlsx").style.display=A.type==="JDI"||A.type==="DMAIC"?"none":"";
   $("#anVEdit").style.display=A.example?"none":"";$("#anVCopy").style.display=A.example?"":"none";$("#anVDel").style.display=A.example?"none":"";
   $("#anSheet").innerHTML=sheetHtml(A);applyZoom();$("#anView").classList.add("show")}
+function putAn(A){A.updated=new Date().toISOString();const i=ANS().findIndex(x=>x.id===A.id);if(i>=0)ANS()[i]=A;save();renderAn()}
+function bindVMeta(A){
+  const ok=$("#anVOk"),es=$("#anVEsc"),ro=$("#anVReopen");
+  if(ok)ok.onclick=()=>{if(A.type==="JDI"&&A.data.jdi.effective==="no"){toast(T2("انت كاتب إن المشكلة ما اختفتش. صعّدها لـ 3C","You noted the problem is not gone. Escalate to 3C"));return}
+    if(!confirm(T2("المشكلة اختفت تماماً والحل اتأكدت فعاليته؟","Did the problem fully disappear, with the fix confirmed effective?")))return;A.closedOn=today();A.status="done";putAn(A);openView(A);toast(T2("اتقفل","Closed"))};
+  if(es)es.onclick=()=>{const t=METH.NEXT[A.type];if(!confirm(T2("نفتح التحليل اللي بعده للمشكلة دي؟ اللي اتكتب هيتنقل معاك.","Open the next-level analysis for this problem? What was written is carried over.")+" ("+t+")"))return;
+    A.closedOn=today();A.esc=t;putAn(A);$("#anView").classList.remove("show");startAnalysis(t,A.entryId?S.entries.find(x=>x.id===A.entryId):null,null,A)};
+  if(ro)ro.onclick=()=>{A.closedOn="";delete A.esc;putAn(A);openView(A)};
+}
 function applyZoom(){const s=$("#anSheet");s.style.zoom=vz;}
 $("#anZin").onclick=()=>{vz=Math.min(1.6,vz+0.15);applyZoom()};$("#anZout").onclick=()=>{vz=Math.max(0.25,vz-0.15);applyZoom()};
 $("#anVClose").onclick=()=>$("#anView").classList.remove("show");
 $("#anVPrint").onclick=()=>{const z=$("#anSheet").style.zoom;$("#anSheet").style.zoom=1;window.print();$("#anSheet").style.zoom=z};
 $("#anVEdit").onclick=()=>{$("#anView").classList.remove("show");openWizard(VA,AD&&AD.id===VA.id&&anStep>1?anStep:2)};
 $("#anVDel").onclick=()=>{if(!confirm(tr("تمسح التحليل ده؟")))return;S.analyses=ANS().filter(x=>x.id!==VA.id);save();$("#anView").classList.remove("show");renderAn();toast("اتمسح")};
-$("#anVCopy").onclick=()=>{const c=JSON.parse(JSON.stringify(VA));delete c.example;c.id=uid();c.entryId=null;c.status="draft";c.note=undefined;c.title=VA.title+" (copy)";const k=cleanAnalysis(c);if(!k)return toast("تعذّر النسخ");AD=k;anSave();$("#anView").classList.remove("show");openWizard(AD,2);toast("اتنسخ لتحليلاتي. عدّل عليه")};
+$("#anVCopy").onclick=()=>{const c=JSON.parse(JSON.stringify(VA));delete c.example;c.id=uid();c.entryId=null;c.status="draft";c.note=undefined;c.opened=today();c.closedOn="";c.title=VA.title+" (copy)";const k=cleanAnalysis(c);if(!k)return toast("تعذّر النسخ");AD=k;anSave();$("#anView").classList.remove("show");openWizard(AD,2);toast("اتنسخ لتحليلاتي. عدّل عليه")};
 $("#anVXlsx").onclick=async()=>{try{toast("بجهّز ملف Excel...");const b=await exportAnalysisXlsx(VA);await shareBlob(b,`${VA.type}_${(VA.title||"analysis").replace(/[^\w؀-ۿ]+/g,"_").slice(0,30)}_${today()}.xlsx`,"تحليل "+VA.type)}catch(e){console.error(e);toast("ملف Excel ماطلعش. ممكن تعمل طباعة PDF بدله")}};
 
 /* ---------- Excel export: patch the ORIGINAL Servier templates ---------- */
@@ -433,7 +513,7 @@ async function exportAnalysisXlsx(A){
 
 /* ---------- list tab ---------- */
 function anCard(a){
-  return `<div class="item" data-an="${esc(a.id)}" style="border-inline-start-color:${TCOL[a.type]||"#F55B41"}"><div class="top"><span>${esc(a.date||"")}</span><span><b>${a.type}</b>${a.example?" · مثال":""}${a.status==="draft"?" · مسودة":""}</span></div><div class="ti" dir="auto">${esc((!isEN()&&a.title_ar)||(window.I18N&&I18N.isFR()?I18N.fr(a.title||""):a.title)||a.title_ar||"")}</div><div><span class="chip">${esc(a.machine||"")}</span></div></div>`;
+  return `<div class="item" data-an="${esc(a.id)}" style="border-inline-start-color:${TCOL[a.type]||"#F55B41"}"><div class="top"><span>${esc(a.date||"")}</span><span><b>${a.type}</b>${a.example?" · مثال":""}${a.status==="draft"?" · مسودة":""}</span></div>${a.example?"":`<div style="margin:2px 0">${METH.badge(a)}</div>`}<div class="ti" dir="auto">${esc((!isEN()&&a.title_ar)||(window.I18N&&I18N.isFR()?I18N.fr(a.title||""):a.title)||a.title_ar||"")}</div><div><span class="chip">${esc(a.machine||"")}</span></div></div>`;
 }
 function renderAn(){
   const mine=ANS().slice().sort((x,y)=>String(y.updated).localeCompare(String(x.updated)));
@@ -448,14 +528,14 @@ function renderAn(){
 let TRI={};
 function chooseType(entry){
   const sug=entry?suggestType(entry):(Object.keys(TRI).length&&window.COACH?COACH.triageRec(TRI):"");
-  const desc={"3C":T2("مشكلة صغيرة أو عطل بسيط. بطاقة واحدة: مشكلة، سبب، احتواء، حل دائم. حوالي 10 دقايق.","Small problem or simple fault. One card: concern, cause, containment, countermeasure. About 10 minutes."),
-    A3:T2("مشكلة كبيرة أو متكررة أو مكلفة. تحليل كامل مع الفريق: 4W2H، Fishbone، 5 Whys، خطة، قياس.","Big, recurring or costly problem. Full team analysis: 4W2H, fishbone, 5 whys, plan, measurement."),
-    Kaizen:T2("فكرة تحسين أو تحسين اتعمل: تقليل هدر، وقت، طاقة، مجهود. قبل وبعد بالأرقام وتثبيت.","An improvement idea or a done improvement: less waste, time, energy, effort. Before/after numbers and standardization.")};
   $("#anChooseBody").innerHTML=(entry?`<div class="hint" style="background:#E8EEFB;color:#242269" dir="auto">${esc(entry.title)} · ${esc(entry.machine)}</div>`:"")
    +`<div class="muted" style="margin-bottom:8px">${T2("اختار نوع التحليل:","Choose the analysis type:")}</div>`
-   +TYPES.map(t=>`<button class="btn ${sug===t?"main":"ghost"} block" data-t="${t}">${t}${sug===t?T2(" (مقترح)"," (suggested)"):""}</button><div class="muted" style="margin:4px 0 10px">${desc[t]}</div>`).join("")
+   +METH.treeHtml()
+   +TYPES.map(t=>METH.typeCard(t,sug===t)).join("")
+   +`<button class="btn ghost block" id="anCi" style="margin-bottom:10px">${T2("فكرة تحسين صغيرة؟ كارت CI في صندوق الاقتراحات","Small improvement idea? CI card in the suggestion box")}</button>`
    +(window.COACH?COACH.toolsGuideHtml()+(entry?"":COACH.triageHtml(TRI)):"");
   $$("#anChooseBody [data-t]").forEach(b=>b.onclick=()=>{$("#anChoose").classList.remove("show");const t=TRI;TRI={};startAnalysis(b.dataset.t,entry,t)});
+  const ci=$("#anCi");if(ci)ci.onclick=()=>{$("#anChoose").classList.remove("show");if(typeof switchTab==="function")switchTab("add");setTimeout(()=>{const c=$("#sgChip");if(c)c.click()},150)};
   $$("#anChooseBody [data-tr]").forEach(b=>b.onclick=()=>{const [q,o]=b.dataset.tr.split("|");TRI[q]=TRI[q]===o?undefined:o;if(!TRI[q])delete TRI[q];const y=$("#anChooseBody").scrollTop;chooseType(entry);$("#anChooseBody").scrollTop=y});
   $("#anChoose").classList.add("show");
 }

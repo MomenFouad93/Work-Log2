@@ -5,6 +5,7 @@
 (function(){
 const KEY="wl.lang";
 const D={
+"الميكروفون":"Microphone","مايك الكيبورد":"Keyboard mic","مايك التطبيق":"In-app mic","لما تدوس المايك، الكيبورد بيفتح على الخانة. دوس 🎤 اللي في الكيبورد واتكلم. ده إملاء الموبايل نفسه: بيستنى لما تسكت وبيفهم عربي كويس، وبيشتغل من أيقونة الشاشة الرئيسية. للعربي خلّي الكيبورد عربي من 🌐.":"When you tap the mic, the keyboard opens on the field. Tap 🎤 on the keyboard and talk. This is the phone's own dictation: it waits while you pause, understands Arabic well, and works from the home-screen icon. For Arabic, switch the keyboard to Arabic with 🌐.","التطبيق بيسمعك بنفسه. كويس على أندرويد والكمبيوتر. على الآيفون والآيباد ممكن يفصل أو ما يسمعش، خصوصاً من أيقونة الشاشة الرئيسية.":"The app listens by itself. Good on Android and computers. On iPhone and iPad it may cut off or hear nothing, especially from the home-screen icon.","معايير مدة التحليل (بالأيام)":"Analysis standard durations (days)","لما تفتح تحليل، التطبيق بيحسب ميعاد القفل من المدة دي وبيوريك المراحل. الأرقام افتراضية، عدّلها على standard الموقع.":"When you open an analysis, the app sets its due date from this duration and shows its stages. These are defaults; change them to the site standard.","حفظ المدد":"Save durations","رجّع الافتراضي":"Reset to defaults","حل المشاكل: JDI · 3C · A3 · Kaizen · DMAIC":"Problem solving: JDI · 3C · A3 · Kaizen · DMAIC","اختار الطريقة بشجرة القرار بتاعة Servier: روح الـGemba، ولو فيه أثر EHS أو GMP اتبع الـEvent أو الـDRF. بعد كده حسب التعقيد: JDI للبسيطة، 3C للمتوسطة، A3 للمعقدة، ولو المشكلة ما اختفتش اطلع للمستوى اللي بعده لحد DMAIC. كل تحليل ليه مدة معيارية وميعاد قفل ومراحل، وما يتقفلش غير لما الفعالية تتأكد.":"Choose the method with the Servier decision tree: go to the Gemba, and if there is an EHS or GMP impact follow the Event or DRF process. Then by complexity: JDI for simple, 3C for medium, A3 for complex, and if the problem does not go away move up a level up to DMAIC. Every analysis has a standard duration, a due date and stages, and closes only when effectiveness is confirmed.","حلل المشكلة (JDI / 3C / A3)":"Analyse the problem (JDI / 3C / A3)","اتكلم بمايك الكيبورد، وبعدين دوس خلصت":"Talk with the keyboard mic, then tap Done",
 /* header / nav / tabs */
 "شغلي":"My Work Log","اقتراحاتي":"My suggestions","شغل زيادة":"Extra work","أرقام وتوفير":"Numbers and savings","عطل واتصلح":"Fault fixed","صندوق الاقتراحات":"Suggestion box","تسجيل":"Log","سجلي":"My log","تحليل":"Analysis","ملخص":"Summary","إعدادات":"Settings",
 "شغلي | My Work Log":"My Work Log","أهلاً بيك":"Welcome","سجّل شغلك بصوتك. كل حاجة محفوظة على موبايلك إنت بس.":"Log your work by voice. Everything stays on your phone only.",
@@ -59,7 +60,7 @@ const D={
 "· مثال":"· example","· مسودة":"· draft","النشاط، مين، البداية، الموعد، الحالة.":"activity, who, start, due date, status.","ليه حصلت المشكلة؟":"Why did the problem happen?",
 /* wizard */
 "أسئلة سريعة":"Quick questions","1. المشكلة (Concern)":"1. Concern","2. السبب (Cause)":"2. Cause","3A. احتواء":"3A. Containment","3B. حل دائم":"3B. Countermeasure","ملاحظات وتأكيد":"Observations and sign-off",
-"البيانات الأساسية":"Basic data","وصف المشكلة 4W2H":"Problem description 4W2H","أسباب محتملة (Fishbone)":"Potential causes (Fishbone)","أفكار الحلول":"Solution ideas","خطة التنفيذ":"Action plan","التقييم والمتابعة":"Assessment and follow-up",
+"البيانات الأساسية":"Basic data","وصف المشكلة 4W2H":"Problem description 4W2H","وصف المشكلة 5W2H":"Problem description 5W2H","أسباب محتملة (Fishbone)":"Potential causes (Fishbone)","أفكار الحلول":"Solution ideas","خطة التنفيذ":"Action plan","التقييم والمتابعة":"Assessment and follow-up",
 "المشكلة:":"Problem:","عنوان المشكلة":"Problem title","مثال: ارتفاع الرفض في فيته 3":"Example: high rejects on Fette 3","اختار":"Choose",
 "جاوب بسرعة بكلامك. اللي مش عارفه سيبه فاضي، وأنا برتّب الإجابات في الخانات.":"Answer quickly in your own words. Leave blank what you do not know, the app arranges the answers into the fields.",
 "اقترح مسودة كاملة بالذكاء الاصطناعي (محتاج إنترنت)":"Suggest a full draft with AI (online)","لو فعّلت وضع الإنترنت من الإعدادات هتلاقي هنا زرار يكتب مسودة كاملة من إجاباتك.":"If you enable online mode in Settings, a button here writes a full draft from your answers.",
@@ -149,8 +150,8 @@ const FP=[
  [/^Added (\d+) entries(?: and (\d+) analyses)?$/,m=>m[1]+" saisies ajoutées"+(m[2]?" et "+m[2]+" analyses":"")],
  [/^Selected type: (.*)\. It will apply to what you log$/,m=>"Type choisi : "+F(m[1])+". Il s'appliquera à votre saisie"],
  [/^Edit (ACH-[\d-]+)$/,m=>"Modifier "+m[1]],
- [/^(3C|A3|Kaizen) \| (.*)$/,m=>m[1]+" | "+F(m[2])],
- [/^(3C|A3|Kaizen) · suggested: (3C|A3|Kaizen)$/,m=>m[1]+" · suggéré : "+m[2]],
+ [/^(JDI|3C|A3|Kaizen|DMAIC) \| (.*)$/,m=>m[1]+" | "+F(m[2])],
+ [/^(JDI|3C|A3|Kaizen|DMAIC) · suggested: (JDI|3C|A3|Kaizen|DMAIC)$/,m=>m[1]+" · suggéré : "+m[2]],
  [/^(3C|A3|Kaizen)( \(suggested\))$/,m=>m[1]+" (suggéré)"],
  [/^Switch to (.*)$/,m=>"Passer en "+m[1]],
  [/^Logged\. Analyse "(.*)"\? (.*)$/,m=>"Enregistré. Analyser « "+m[1]+" » ? "+F(m[2])],

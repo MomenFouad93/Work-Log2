@@ -28,7 +28,7 @@ main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin:10px 0 4px}
 input,select,textarea{width:100%;border:1px solid #c5cbe0;border-radius:10px;padding:11px 12px;background:#fff;font-size:16px}
 textarea{min-height:96px;resize:vertical}#txt{margin-top:10px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.row2>*,.row3>*{min-width:0}.row2 input,.row3 input{max-width:100%;min-width:0}
 .btn{border:0;border-radius:12px;padding:13px 16px;font-weight:700;cursor:pointer;font-size:16px}
 .btn.main{background:var(--coral);color:#fff}
 .btn.navy{background:var(--navy);color:#fff}
@@ -41,6 +41,13 @@ textarea{min-height:96px;resize:vertical}#txt{margin-top:10px}
 .mic.rec{background:var(--red);animation:pulse 1.1s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,83,79,.55)}100%{box-shadow:0 0 0 26px rgba(217,83,79,0)}}
 .vxb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}.vxb svg{pointer-events:none}.vxb.held{transform:scale(1.12)}.mf>input+.micb.held{transform:translateY(-50%) scale(1.15)}
+.stdb{border:1px solid;border-inline-start-width:5px;border-radius:12px;padding:8px 10px;margin:0 0 10px;font-size:13px;line-height:1.5}.stdb1{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}.stdb2{opacity:.9;margin-top:2px}.stdms{margin:6px 0 0;padding-inline-start:20px}.stdms li{margin:2px 0}
+.stdbadge{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700}
+.dtree{display:grid;gap:6px;margin:6px 0}.dt{border-radius:10px;padding:7px 10px;font-size:13px;line-height:1.5}.dt.s{background:#242269;color:#fff;font-weight:700}.dt.q{background:#D3DEF2;color:#242269;font-weight:700}.dt.y{background:#FDE4E0}.dt.n{background:#F4F5FA}.dt.i{background:#EEF6E6}
+.gs{background:#fff;color:#111;font-family:"Century Gothic",Arial,sans-serif;width:1000px;padding:14px;border:2px solid #242269}.gst{display:flex;align-items:center;gap:12px;background:#242269;color:#fff;padding:8px 12px;border-top:5px solid #F55B41}.gst b{font-size:26px}.gst span{flex:1}.gst img{height:30px;background:#fff;border-radius:6px;padding:2px 6px}
+.gsh,.gsb{width:100%;border-collapse:collapse;margin-top:8px}.gsh th,.gsb th{background:#D3DEF2;color:#242269;text-align:start;padding:6px 8px;width:22%;border:1px solid #9fb0d6;font-size:13px}.gsh td,.gsb td{border:1px solid #9fb0d6;padding:6px 8px;font-size:13px;vertical-align:top;white-space:normal}
+.gsn{margin-top:8px;color:#B3261E;font-weight:700;font-size:13px}.pds{display:flex;gap:6px}.pd{width:30px;height:30px;border-radius:50%;border:2px solid #242269;display:grid;place-items:center;font-weight:700;color:#242269}.pd.on{background:#242269;color:#fff}
+.dmg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.dmp{border:1px solid #9B7DCD;border-radius:8px;overflow:hidden}.dmh{background:#9B7DCD;color:#fff;font-weight:700;padding:6px 10px}.dmp .gsb{margin:0}
 #voxBar{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));max-width:560px;margin:0 auto;background:var(--navy);color:#fff;border-radius:16px;padding:10px 12px;z-index:35;box-shadow:0 8px 24px rgba(20,20,60,.35);display:none}
 #voxBar.on{display:block}body:has(.modal.show .sheet.full) #voxBar{top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}#voxBar .vx1{display:flex;align-items:center;gap:10px}#voxBar .vxt{flex:1;font-weight:700;font-size:15px}#voxBar .vxtm{font-variant-numeric:tabular-nums;opacity:.85;font-size:14px}
 #voxBar .vxdot{width:12px;height:12px;border-radius:50%;background:var(--coral);animation:vxb 1s infinite}@keyframes vxb{50%{opacity:.25}}
@@ -86,7 +93,7 @@ nav{grid-template-columns:repeat(5,1fr)}
 #anStepName{padding:6px 14px;font-weight:700;color:var(--navy);background:#fff;font-size:14px}
 .idea{display:grid;grid-template-columns:20px 1fr 78px 78px;gap:4px;margin:5px 0;align-items:center}.idea input,.idea select{padding:8px 6px;font-size:14px}
 .rowbox{border:1px solid var(--line);border-radius:10px;padding:8px;margin:7px 0;background:#fff}.rowbox>b{color:var(--coral)}.rowbox input,.rowbox select{margin-top:5px}
-.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.chips button small{opacity:.8}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px}.chips button small{opacity:.8}
 #anScroll{flex:1;overflow:auto;background:#e4e7f1;padding:8px}
 #anSheet{width:1000px;transform-origin:0 0}
 .shx{width:1000px;background:#fff;color:#111;font-family:"Century Gothic",Arial,sans-serif;font-size:11px;direction:ltr;text-align:left;border:1px solid #8aa;line-height:1.3}
@@ -229,7 +236,7 @@ dl.kv{grid-template-columns:110px 1fr}
 
 <!-- ============ ANALYSIS ============ -->
 <section class="tab" id="t-an">
-  <div class="card"><h3>تحليل المشاكل: A3 و 3C</h3><div class="muted" style="line-height:1.7">3C للمشاكل الصغيرة (بطاقة واحدة). A3 للمشاكل الكبيرة أو المتكررة. التطبيق بيسألك أسئلة حسب نوع العطل ويرتّب الإجابات في نفس نموذج Servier، وتقدر تصدّره Excel على القالب الأصلي.</div>
+  <div class="card"><h3>حل المشاكل: JDI · 3C · A3 · Kaizen · DMAIC</h3><div class="muted" style="line-height:1.7">اختار الطريقة بشجرة القرار بتاعة Servier: روح الـGemba، ولو فيه أثر EHS أو GMP اتبع الـEvent أو الـDRF. بعد كده حسب التعقيد: JDI للبسيطة، 3C للمتوسطة، A3 للمعقدة، ولو المشكلة ما اختفتش اطلع للمستوى اللي بعده لحد DMAIC. كل تحليل ليه مدة معيارية وميعاد قفل ومراحل، وما يتقفلش غير لما الفعالية تتأكد.</div>
   <button class="btn main block" id="anNew" style="margin-top:10px">تحليل جديد</button></div>
   <h3 style="color:var(--navy);margin:14px 2px 8px">تحليلاتي</h3><div id="anMine"></div>
   <h3 style="color:var(--navy);margin:14px 2px 4px">أمثلة جاهزة للتعلم</h3><div class="muted" style="margin:0 2px 8px">افتح أي مثال تشوف المشكلة والتحليل والحل. وتقدر تنسخه وتعدّل عليه.</div><div id="anEx"></div>
@@ -251,6 +258,12 @@ dl.kv{grid-template-columns:110px 1fr}
   <div class="card"><h3>بياناتي</h3>
     <label>الاسم</label><input id="sName"><label>الوظيفة</label><select id="sRole"><option value="Engineer">مهندس</option><option value="Technician">فني</option><option value="Supervisor">مشرف</option></select>
     <button class="btn ghost block" id="saveProfile" style="margin-top:10px">حفظ البيانات</button></div>
+  <div class="card"><h3>الميكروفون</h3>
+    <div class="chips" id="vmode"><button type="button" data-vm="kbd">مايك الكيبورد</button><button type="button" data-vm="app">مايك التطبيق</button></div>
+    <div class="muted" id="vmodeHint" style="margin-top:6px;line-height:1.7"></div></div>
+  <div class="card"><h3>معايير مدة التحليل (بالأيام)</h3>
+    <div class="muted" style="line-height:1.7">لما تفتح تحليل، التطبيق بيحسب ميعاد القفل من المدة دي وبيوريك المراحل. الأرقام افتراضية، عدّلها على standard الموقع.</div>
+    <div id="anStdEd"></div><button class="btn ghost block" id="anStdSave" style="margin-top:8px">حفظ المدد</button><button class="btn ghost block" id="anStdReset" style="margin-top:6px">رجّع الافتراضي</button></div>
   <div class="card"><h3>ملف Excel بتاعي</h3>
     <div class="muted" id="exportInfo"></div>
     <button class="btn main block" id="shareBtn" style="margin-top:8px">ابعت ملف Excel</button>
@@ -282,7 +295,7 @@ dl.kv{grid-template-columns:110px 1fr}
 </nav>
 
 <div class="toast" id="toast"></div>
-<div class="modal" id="detail"><div class="sheet"><dl id="dBody"></dl><div id="dPhotos"></div><button class="btn main block" id="dAn" style="margin-bottom:10px">حلل المشكلة (A3 / 3C)</button><div class="row2"><button class="btn navy" id="dEdit">تعديل</button><button class="btn red" id="dDel">حذف</button></div><button class="btn ghost block" id="dClose" style="margin-top:10px">إغلاق</button></div></div>
+<div class="modal" id="detail"><div class="sheet"><dl id="dBody"></dl><div id="dPhotos"></div><button class="btn main block" id="dAn" style="margin-bottom:10px">حلل المشكلة (JDI / 3C / A3)</button><div class="row2"><button class="btn navy" id="dEdit">تعديل</button><button class="btn red" id="dDel">حذف</button></div><button class="btn ghost block" id="dClose" style="margin-top:10px">إغلاق</button></div></div>
 <div class="modal ph-view" id="phView"><div class="ph-bar"><button type="button" class="btn ghost ph-close">إغلاق</button><span class="ph-c"></span><button type="button" class="btn main ph-share">مشاركة / حفظ</button></div><div class="ph-stage"><button type="button" class="ph-nav ph-prev" aria-label="السابقة">‹</button><img alt=""><button type="button" class="ph-nav ph-next" aria-label="التالية">›</button></div></div>
 <div class="modal" id="reportModal"><div class="sheet full"><div class="noprint row2" style="margin-bottom:10px"><button class="btn main" id="rPrint">طباعة / حفظ PDF</button><button class="btn ghost" id="rClose">إغلاق</button></div><div id="report"></div></div></div>
 
@@ -530,10 +543,10 @@ const AI={get cfg(){try{return JSON.parse(localStorage.getItem(AIK))||{}}catch(e
 function micUI(on,msg){listening=on;$("#micBtn").classList.toggle("rec",on);$("#micState").textContent=msg||(on?"بسمعك... كمّل كلام براحتك، واضغط تاني لما تخلص":"اضغط وتكلم، أو اكتب تحت")}
 function finishVoice(){if($("#txt").value.trim()){usedMic=true;analyze(true)}}
 function startSR(hold){
-  if(!VOX.start({owner:"main",hold,lang:$("#lang").value,base:$("#txt").value,
+  if(!VOX.start({owner:"main",hold,lang:$("#lang").value,base:$("#txt").value,el:$("#txt"),
     onText:x=>{$("#txt").value=x},
     onEnd:(x,why,heard)=>{if(heard)usedMic=true;micUI(false);if(why==="switch"||why==="deny"||why==="net"||why==="dead")return;finishVoice()}}))return false;
-  micUI(true);return true;
+  micUI(true,VOX.mode()==="kbd"?"اتكلم بمايك الكيبورد، وبعدين دوس خلصت":"");return true;
 }
 const extFor=t=>/mp4|aac|m4a/.test(t)?"m4a":/ogg/.test(t)?"ogg":"webm";
 function vocabPrompt(){return "Servier pharma maintenance log. Egyptian Arabic mixed with English technical words. Terms: "+CATS.map(c=>c[0]).join(", ")+", changeover, achievement, spare parts, warehouse, breakdown, downtime, WO. Machines: "+BUILTIN.slice(0,24).map(m=>m.name).join(", ")+"."}
@@ -644,7 +657,10 @@ function renderSummary(){
 }
 $("#period").onchange=renderSummary;
 
-function renderSettings(){
+function renderVmode(){const m=VOX.mode();$$("#vmode [data-vm]").forEach(b=>b.classList.toggle("on",b.dataset.vm===m));
+  $("#vmodeHint").textContent=m==="kbd"?tr("لما تدوس المايك، الكيبورد بيفتح على الخانة. دوس 🎤 اللي في الكيبورد واتكلم. ده إملاء الموبايل نفسه: بيستنى لما تسكت وبيفهم عربي كويس، وبيشتغل من أيقونة الشاشة الرئيسية. للعربي خلّي الكيبورد عربي من 🌐."):tr("التطبيق بيسمعك بنفسه. كويس على أندرويد والكمبيوتر. على الآيفون والآيباد ممكن يفصل أو ما يسمعش، خصوصاً من أيقونة الشاشة الرئيسية.")}
+$$("#vmode [data-vm]").forEach(b=>b.onclick=()=>{VOX.setMode(b.dataset.vm);renderVmode();toast(tr("اتحفظ"))});
+function renderSettings(){renderVmode();if(window.anStdEditor)anStdEditor();
   $("#sName").value=S.profile?S.profile.name:"";$("#sRole").value=S.profile?S.profile.role:"Technician";
   $("#exportInfo").textContent=`${S.entries.length} شغلانة. آخر إرسال: ${S.lastExport?S.lastExport.slice(0,10):"لسه ما بعتش"}`;
   $("#mList").innerHTML=(S.machines||[]).map((m,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span dir="auto">${esc(m.name)}</span><button type="button" class="btn red" data-del="${i}" style="padding:4px 10px;font-size:13px">مسح</button></div>`).join("");
@@ -762,6 +778,7 @@ if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.s
 <script src="examples.js"></script>
 <script src="kb.js"></script>
 <script src="coach.js"></script>
+<script src="methods.js"></script>
 <script src="analysis.js"></script>
 <script src="sugg_kb.js"></script>
 <script src="suggest.js"></script>
