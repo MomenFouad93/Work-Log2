@@ -8,7 +8,7 @@
 (function(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const UA=navigator.userAgent||"",AND=/Android/i.test(UA);
-const GK="wl.micOk",HOLD_MS=450,TAIL_MS=600,SILENT_MS=60000;
+const GK="wl.micOk",HOLD_MS=450,TAIL_MS=600,SILENT_MS=60000,DOG_MS=9000;
 const L=()=>{try{return window.I18N&&I18N.lang?I18N.lang():"ar"}catch(e){return "ar"}};
 const M={
   listen:["بسمعك... اتكلم براحتك","Listening... take your time","J'écoute... prenez votre temps"],
@@ -54,7 +54,7 @@ async function wake(on){try{if(on){if(!lock&&navigator.wakeLock)lock=await navig
 let S=null;
 function out(){if(!S)return;const x=glue(S.base,S.done,S.cur);barText(glue(S.done,S.cur));try{S.o.onText&&S.o.onText(x)}catch(e){}}
 function finish(why){
-  if(!S)return;const s=S;S=null;clearTimeout(s.safety);
+  if(!S)return;const s=S;S=null;clearTimeout(s.safety);clearTimeout(s.dog);
   if(s.cur){s.done=glue(s.done,s.cur);s.cur=""}
   const x=glue(s.base,s.done);
   try{s.o.onText&&s.o.onText(x)}catch(e){}
@@ -68,21 +68,26 @@ function run(){
   r.lang=s.o.lang||"ar-EG";r.interimResults=true;r.maxAlternatives=1;
   r.continuous=!AND; /* Android repeats words in continuous mode; it restarts quickly instead */
   const st=Date.now();let got=false;s.cur="";
-  r.onstart=()=>{try{localStorage.setItem(GK,"1")}catch(e){}};
-  r.onresult=e=>{if(S!==s||s.r!==r)return;const a=[];for(let i=0;i<e.results.length;i++)a.push(e.results[i][0].transcript);
+  /* watchdog: iPhone sometimes hangs with no events at all; restart it so the mic never freezes */
+  const pet=()=>{clearTimeout(s.dog);s.dog=setTimeout(()=>{if(S!==s||s.r!==r)return;try{r.abort()}catch(e){}
+    setTimeout(()=>{if(S===s&&s.r===r)ended()},1000)},DOG_MS)};pet();
+  r.onstart=()=>{if(S===s&&s.r===r)pet();try{localStorage.setItem(GK,"1")}catch(e){}};
+  r.onaudiostart=r.onsoundstart=r.onspeechstart=()=>{if(S===s&&s.r===r)pet()};
+  r.onresult=e=>{if(S!==s||s.r!==r||s.mute===r)return;pet();const a=[];for(let i=0;i<e.results.length;i++)a.push(e.results[i][0].transcript);
     const c=join(a);if(c){got=true;s.heard=Date.now();s.quick=0}s.cur=c;out()};
   r.onerror=e=>{if(S!==s||s.r!==r)return;const er=e.error||"";
     if(/not-allowed|service-not-allowed/.test(er))fail("deny");
     else if(er==="audio-capture")fail("dead");
     else if(er==="network")fail("net");
     /* no-speech / aborted: onend starts a new session */};
-  r.onend=()=>{if(S!==s||s.r!==r)return;s.r=null;
+  const ended=()=>{if(S!==s||s.r!==r)return;s.r=null;clearTimeout(s.dog);
     if(s.cur){s.done=glue(s.done,s.cur);s.cur=""}
     if(!s.want){finish("stop");return}
     if(!got&&Date.now()-st<1500)s.quick++;
     if(s.quick>=6){fail("dead");return}
     if(Date.now()-s.heard>SILENT_MS){s.want=false;say("silent");finish("silent");return}
     setTimeout(()=>{if(S===s&&s.want&&!s.r)go(0)},AND?250:80)};
+  r.onend=ended;
   r.start();
 }
 function go(n){if(!S)return;try{run()}catch(e){if(S)S.r=null;if(n<3)setTimeout(()=>go(n+1),300);else fail("dead")}}
@@ -104,6 +109,9 @@ const VOX={
       clearTimeout(s.safety);s.safety=setTimeout(()=>{if(S===s){const r=s.r;s.r=null;try{r&&r.abort()}catch(e){}finish("stop")}},2000)}
     else finish("stop");
   },
+  /* the user typed in the field while listening: keep the typed text and continue from there */
+  rebase(text){if(!S)return;const s=S;s.base=clean(text);s.done="";s.cur="";s.heard=Date.now();const r=s.r;
+    if(r&&s.mute!==r){s.mute=r;try{r.abort()}catch(e){}setTimeout(()=>{if(S===s&&s.r===r&&r.onend)r.onend()},1000)}},
   holdMode(){if(S){S.o.hold=true;barMsg("hold")}},
   /* bar for the online recorder (AI mode), which does not use SpeechRecognition */
   barOn:(stopFn)=>barOn("rec",stopFn),barOff,
@@ -111,7 +119,7 @@ const VOX={
      h = {on:()=>bool, start:(hold)=>void, stop:()=>void} */
   bind(btn,h){
     if(btn._vox)return;btn._vox=1;btn.classList.add("vxb");
-    let down=0,x0=0,y0=0,wasOn=false,mine=false,holdT=null,moved=false;
+    let down=0,x0=0,y0=0,wasOn=false,mine=false,holdT=null,moved=false,tailT=null,tail=false;
     const granted=()=>{try{return localStorage.getItem(GK)==="1"}catch(e){return false}};
     const reset=()=>{down=0;clearTimeout(holdT);btn.classList.remove("held")};
     btn.addEventListener("contextmenu",e=>e.preventDefault());
@@ -119,16 +127,18 @@ const VOX={
     btn.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(h.on())h.stop();else h.start(false)}});
     btn.addEventListener("pointerdown",e=>{
       if(e.pointerType==="mouse"&&e.button!==0)return;
-      down=Date.now();x0=e.clientX;y0=e.clientY;moved=false;wasOn=h.on();mine=false;
+      down=Date.now();x0=e.clientX;y0=e.clientY;moved=false;wasOn=h.on();mine=false;tail=false;
       try{btn.setPointerCapture(e.pointerId)}catch(_){}
-      if(!wasOn&&granted()){mine=true;h.start(false)}
+      if(tailT){clearTimeout(tailT);tailT=null;if(wasOn){wasOn=false;mine=true;tail=true}} /* pressed again right after letting go: keep listening */
+      else if(!wasOn&&granted()){mine=true;h.start(false)}
       holdT=setTimeout(()=>{if(down&&!moved&&mine){btn.classList.add("held");VOX.holdMode()}},HOLD_MS);
     });
     btn.addEventListener("pointermove",e=>{if(down&&!moved&&Math.hypot(e.clientX-x0,e.clientY-y0)>14)moved=true});
     btn.addEventListener("pointerup",()=>{
       if(!down)return;const held=Date.now()-down,mv=moved;reset();
       if(wasOn){h.stop();return}
-      if(mine){if(mv&&held<HOLD_MS){h.stop();return}if(held>=HOLD_MS)setTimeout(()=>h.stop(),TAIL_MS);return}
+      if(mine){if(tail&&held<HOLD_MS&&!mv){if(S){S.o.hold=false;barMsg("listen")}return} /* quick tap after a hold: keep listening until Done */
+        if(mv&&held<HOLD_MS){h.stop();return}if(held>=HOLD_MS)tailT=setTimeout(()=>{tailT=null;h.stop()},TAIL_MS);return}
       if(!mv)h.start(false); /* first use: start on release so the browser can ask for the mic */
     });
     btn.addEventListener("pointercancel",()=>{if(!down)return;const held=Date.now()-down;reset();if(mine&&held<HOLD_MS)h.stop()});

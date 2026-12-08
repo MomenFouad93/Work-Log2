@@ -486,5 +486,7 @@ function addMics(root){
   });
 }
 
+/* typing in the field while it listens: keep what was typed */
+document.addEventListener("input",e=>{if(e.isTrusted&&window.VOX&&VOX.owner()===D&&e.target===live())VOX.rebase(e.target.value)},true);
 window.COACH={normAi,kb,famOf,ctxOf,interviewHtml,bindInterview,coachHtml,bindCoach,build,toolsGuideHtml,triageHtml,triageRec,recommend,addMics,stopMic:dStop,problemStatement};
 })();
