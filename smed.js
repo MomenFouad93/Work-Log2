@@ -135,14 +135,14 @@ function stepStd(c){c.run="b";const d=c.AD.data.smed,ext=d.runs.b.els.filter(e=>
   return ask("إزاي نخليها تتكرر بنفس الطريقة ونمنع الرجوع؟","How do we make it repeatable and prevent drift?","Comment la rendre répétable et éviter la dérive ?")+`<label>${L("الشغل اللي يتعمل قبل الوقف (checklist التجهيز)","Work to do before the stop (preparation checklist)","Travail à faire avant l'arrêt (check-list de préparation)")}</label><ol class="stdms">${ext.length?ext.map(e=>`<li>${esc(e.n||"—")}${e.i?` <small class="muted">(${esc(e.i)})</small>`:""}</li>`).join(""):`<li class="muted">${L("مفيش لسه. علّم خطوات «يتعمل وهي شغالة» في الخطوة اللي فاتت.","None yet. Mark elements “Make external” in the previous step.","Aucun pour l'instant. Marquez des éléments « Rendre externe » à l'étape précédente.")}</li>`}</ol>`
    +c.fieldsStep([["smed.kit",L("عربية / كيت التغيير: إيه اللي فيها وتتجهز إمتى","Changeover cart / kit: what is in it and when it is prepared","Chariot / kit de changement : contenu et moment de préparation"),"ta",2],["smed.sop",L("الـSOP أو الـchecklist الجديد (رقمه)","New SOP or checklist (number)","Nouvelle SOP ou check-list (numéro)"),"in"],["smed.cc",L("رقم الـchange control (GMP)","Change control number (GMP)","Numéro de maîtrise des changements (GMP)"),"in"],["smed.training",L("التدريب: مين اتدرب وإمتى","Training: who and when","Formation : qui et quand"),"in"],["smed.audit",L("المتابعة: مين يراجع أوقات التغيير وكل قد إيه","Follow-up: who reviews changeover times and how often","Suivi : qui revoit les temps de changement et à quelle fréquence"),"in"]])}
 /* Servier SMED process steps (1-5) + verification */
-function steps(c){return[
+function steps(c){const T=(k,f,t)=>()=>chev(k)+f()+(t?tpl(c.AD.data.smed,L("جدول الـSMED","SMED table","Tableau SMED")):"");return[
   [()=>L("بيانات التغيير","Changeover details","Détails du changement"),()=>stepHead(c)],
-  [()=>L("1. لاحظ وقيس العملية الحالية","1. Observe and measure the current process","1. Observer et mesurer le processus actuel"),()=>stepTimer(c,"b")],
-  [()=>L("2. حدد الداخلي والخارجي (INT / EXT / WST)","2. Identify internal and external activities","2. Identifier les activités internes et externes"),()=>stepSep(c)],
-  [()=>L("3. حوّل الداخلي لخارجي","3. Convert internal activities to external","3. Convertir l'interne en externe"),()=>stepConv(c)],
-  [()=>L("4. حسّن وقلّل الداخلي وبعدين الخارجي","4. Optimize and reduce internal, then external work","4. Optimiser et réduire l'interne, puis l'externe"),()=>stepOpt(c)],
-  [()=>L("5. ثبّت العملية (Standardize)","5. Standardize the process","5. Standardiser le processus"),()=>stepStd(c)],
-  [()=>L("اتأكد: قيس التغيير الجديد","Check: time the new changeover","Vérifier : chronométrer le nouveau changement"),()=>stepTimer(c,"a")]]}
+  [()=>L("A · IDENTIFY: لاحظ وقيس كل خطوة","A · IDENTIFY: observe and time every task","A · IDENTIFY : observer et chronométrer chaque tâche"),T(0,()=>stepTimer(c,"b"))],
+  [()=>L("A · IDENTIFY: داخلي / خارجي / هدر","A · IDENTIFY: internal / external / waste","A · IDENTIFY : interne / externe / gaspillage"),T(0,()=>stepSep(c),1)],
+  [()=>L("A · TRANSFER: انقل الخارجي بره الوقف","A · TRANSFER external activities","A · TRANSFER : sortir les activités externes"),T(1,()=>stepConv(c),1)],
+  [()=>L("B · OPTIMIZE: حسّن الداخلي والخارجي","B · OPTIMIZE internal and external tasks","B · OPTIMIZE : tâches internes et externes"),T(2,()=>stepOpt(c),1)],
+  [()=>L("B · STANDARDIZE: ثبّت كل الخطوات","B · STANDARDIZE all tasks","B · STANDARDIZE : toutes les tâches"),T(3,()=>stepStd(c),1)],
+  [()=>L("اتأكد: قيس التغيير الجديد","Check: time the new changeover","Vérifier : chronométrer le nouveau changement"),T(4,()=>stepTimer(c,"a"))]]}
 
 /* ---------- binding ---------- */
 let tick=null;
@@ -216,15 +216,22 @@ function table(d,rk){const r=d.runs[rk];if(!r.els.length)return "";
   return `<table class="gsb smtab"><tr><th>#</th><th>Element</th>${+d.lanes>1?"<th>Op</th>":""}<th>Start</th><th>Duration</th><th>Type</th><th>Waste</th>${rk==="b"?"<th>Convert</th><th>Optimize</th><th>Improvement idea</th><th>New time</th>":""}</tr>`
    +r.els.map((e,i)=>`<tr><td>${i+1}</td><td dir="auto">${esc(e.n)}</td>${+d.lanes>1?`<td>${e.o}</td>`:""}<td>${fmt(e.s)}</td><td>${fmt(elDur(r,e))}</td><td><span class="smdot" style="background:${COL[e.t]}"></span>${CODE[e.t]}</td><td>${e.w?esc(WST[e.w][1]):""}</td>${rk==="b"?`<td>${e.a?esc(ACT[e.a][1]):""}</td><td>${e.p?esc(OPT[e.p][1]):""}</td><td dir="auto">${esc(e.i)}</td><td>${e.a==="elim"?"0:00":e.nd===""?"":fmt(e.nd)}</td>`:""}</tr>`).join("")+`</table>`}
 const newT=(r,e)=>e.a==="elim"?0:e.nd===""?elDur(r,e):e.nd;
+const idea=e=>{const tag=e.a==="elim"?"Eliminate":e.a==="ext"?"→ EXT":e.p==="par"?"Parallel":"";return tag&&e.i?tag+": "+e.i:tag||e.i};
+const newStop=(r,e)=>e.a==="ext"||e.t==="E"?0:newT(r,e); /* template row: time left inside the stop (prepared outside = 0) */
 /* the Servier SMED template: steps as columns */
-function tpl(d){const r=d.runs.b;if(!r.els.length)return "";const E=r.els,sec=v=>Math.round(v);
-  const tot=E.reduce((s,e)=>s+elDur(r,e),0),nt=E.reduce((s,e)=>s+newT(r,e),0);
+/* Servier "SMED practice session" sheet: IDENTIFY -> TRANSFER (A), OPTIMIZE -> STANDARDIZE (B); steps as columns */
+const PH=[["IDENTIFY","internal and external tasks"],["TRANSFER","external activities"],["OPTIMIZE","internal tasks and external tasks"],["STANDARDIZE","all tasks"]];
+function chev(on){return `<div class="smchw"><div class="smchev">${PH.map((p,k)=>`<div class="smcv${on===k?" on":""}${on>k?" done":""}"><b>${p[0]}</b><span>${p[1]}</span></div>`).join("")}</div>
+  <div class="smab"><div class="smabl"><i></i><em>A</em><i></i></div><div class="smabl"><i></i><em>B</em><i></i></div></div></div>`}
+function tpl(d,title){const r=d.runs.b,E=r.els,sec=v=>Math.round(v);
+  const tot=E.reduce((s,e)=>s+elDur(r,e),0),nt=E.reduce((s,e)=>s+newStop(r,e),0);
   const row=(h,cells,last)=>`<tr><th>${h}</th>${cells.join("")}<td class="smtot">${last}</td></tr>`;
-  return `<div class="smct" style="margin-top:10px">SMED template</div><div class="smtpl"><table class="gsb"><tr><th>STEPS Description</th>${E.map(e=>`<th dir="auto">${esc(e.n||"—")}</th>`).join("")}<th>TOTAL</th></tr>`
-   +row("Time (seconds)",E.map(e=>`<td>${sec(elDur(r,e))}</td>`),sec(tot)+" sec")
-   +row("Internal (INT) or External (EXT) or Waste (WST)",E.map(e=>`<td style="background:${COL[e.t]};color:#fff;font-weight:700">${CODE[e.t]}</td>`),"")
-   +row("Improvement ideas",E.map(e=>`<td dir="auto">${esc([e.a?ACT[e.a][1]:"",e.p?OPT[e.p][1]:"",e.i].filter(Boolean).join(" · "))}</td>`),"")
-   +row("New time proposition",E.map(e=>`<td>${sec(newT(r,e))}</td>`),sec(nt)+" sec")+`</table></div>`}
+  return `<div class="smps"><div class="smpsh"><div class="smpst">${esc(title||"SMED practice session")}</div>${chev(-1)}</div>
+  <div class="smtpl"><table><tr class="smhd"><th>STEPS Description</th>${E.map(e=>`<th dir="auto">${esc(e.n||"—")}</th>`).join("")}<th>TOTAL</th></tr>`
+   +row("Time (seconds)",E.map(e=>`<td>${sec(elDur(r,e))}</td>`),E.length?sec(tot)+" sec":"")
+   +row("Internal (INT) or External (EXT) or Waste (WST)",E.map(e=>`<td><b style="color:${COL[e.t]}">${CODE[e.t]}</b></td>`),"")
+   +row("Improvement ideas",E.map(e=>`<td dir="auto">${esc(idea(e))}</td>`),"")
+   +row("New time proposition",E.map(e=>`<td>${sec(newStop(r,e))}${e.a==="ext"||e.t==="E"?'<br><small>EXT</small>':""}</td>`),E.length?sec(nt)+" sec":"")+`</table></div></div>`}
 /* "Series changeover time": how each SMED step shrinks the stop (work content, man-minutes) */
 function series(d){const r=d.runs.b;if(!r.els.length)return "";const K=kpis(d),b=K.b.by,t=K.t.by;
   const conv={I:0,E:0,W:0};r.els.forEach(e=>{const v=elDur(r,e);if(e.a==="elim")return;if(e.a==="ext"||e.t==="E")conv.E+=v;else conv[e.t]+=v});
@@ -245,10 +252,10 @@ function sheet0(A){const d=A.data.smed,K=kpis(d),p=window.METH?METH.plan(A):{};c
   return `<div class="gs smsheet shx"><div class="gst"><b>SMED</b><span>Quick changeover study · ${esc(d.cotype?COT[d.cotype][1]:"")}</span><img src="logo.png" alt="Servier"></div>
   <table class="gsh"><tr><th>Title</th><td dir="auto">${esc(A.title)}</td><th>Machine</th><td dir="auto">${esc(A.machine)}</td></tr><tr><th>From → To</th><td dir="auto">${esc(d.from)} → ${esc(d.to)}</td><th>Team</th><td dir="auto">${esc(d.team)}</td></tr>
   <tr><th>Opened</th><td>${esc(p.opened||"")}</td><th>Due (standard)</th><td>${esc(p.due||"")}</td></tr></table>
-  <div class="smsteps">${STEPS5.map(x=>`<span>${x}</span>`).join("")}</div>
+  ${tpl(d,"SMED practice session")}
   <div class="gsn" style="color:#242269">Changeover = last good unit at full speed → first good unit at full speed.</div>
   ${tiles([["Before (total)",fmt(K.b.total),"stop "+fmt(K.b.stop)+" · ramp-up "+fmt(K.b.ramp)],[K.hasA?"After (total)":"Target (estimate)",fmt(K.ref.total),"stop "+fmt(K.ref.stop)],["Reduction",K.b.total?pct(K.red):"—"],["Target",tg],["Work done while running (share)",pct(K.b.pctExt)+" → "+pct(K.ref.pctExt)],["Adjustments / trials (min)",mins(K.b.adj)+(K.hasA?" → "+mins(K.a.adj):"")],["Start-up rejects (units)",(d.scrapB||"—")+(d.scrapA?" → "+d.scrapA:"")],["Changeovers sampled",d.nobs||"1",d.basemed?"historical median "+d.basemed+" min":""],["Hours freed per year",K.f?String(Math.round(K.saveH*10)/10):"—",K.f?K.f+" changeovers/month":"enter changeovers/month"],["Capacity value per year (EGP)",K.f&&K.c?Math.round(K.saveC).toLocaleString("en-US"):"—","line-stop cost × hours freed"]])}
-  ${series(d)}${tpl(d)}${chart(d,"pareto")}${chart(d,"gantt")}
+  ${series(d)}${chart(d,"pareto")}${chart(d,"gantt")}
   <div class="smct" style="margin-top:10px">Before: elements</div>${table(d,"b")||'<div class="muted">—</div>'}
   ${K.hasA?`<div class="smct" style="margin-top:10px">After: elements</div>${table(d,"a")}`:""}
   <table class="gsb" style="margin-top:10px"><tr><th>Changeover kit / cart</th><td dir="auto">${esc(d.kit)}</td></tr><tr><th>New SOP / checklist</th><td dir="auto">${esc(d.sop)}</td></tr><tr><th>Change control (GMP)</th><td dir="auto">${esc(d.cc)}</td></tr><tr><th>Training</th><td dir="auto">${esc(d.training)}</td></tr><tr><th>Follow-up</th><td dir="auto">${esc(d.audit)}</td></tr></table></div>`}
@@ -266,14 +273,19 @@ function xlsx(A){
   const sh1=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${[9,5,40,10,11,13,9,22,24,22,40,13].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A2:L${last}"/></worksheet>`;
   /* Summary */
   const R=`Elements!$A$3:$A$${last}`,D=`Elements!$F$3:$F$${last}`,T=`Elements!$G$3:$G$${last}`;
-  /* SMED template sheet (Servier layout: steps as columns) */
-  const rb=d.runs.b,E=rb.els,n=E.length,lc=colL(n+1);let tp=[`<row r="1" ht="26" customHeight="1">${cell(1,0,"SMED template | "+(A.title||""),2)}</row>`,`<row r="2">${cell(2,0,STEPS5.join("  →  "),0)}</row>`];
-  tp.push(`<row r="3" ht="60" customHeight="1">${cell(3,0,"STEPS Description",1)}${E.map((e,k)=>cell(3,k+1,e.n||"—",1)).join("")}${cell(3,n+1,"TOTAL",1)}</row>`);
-  tp.push(`<row r="4">${cell(4,0,"Time (seconds)",5)}${E.map((e,k)=>cell(4,k+1,Math.round(elDur(rb,e)),3)).join("")}${n?fc(4,n+1,`SUM(B4:${colL(n)}4)`,3):cell(4,1,0,3)}</row>`);
-  tp.push(`<row r="5">${cell(5,0,"Internal (INT) or External (EXT) or Waste (WST)",5)}${E.map((e,k)=>cell(5,k+1,CODE[e.t],3)).join("")}</row>`);
-  tp.push(`<row r="6" ht="60" customHeight="1">${cell(6,0,"Improvement ideas",5)}${E.map((e,k)=>cell(6,k+1,[e.a?ACT[e.a][1]:"",e.p?OPT[e.p][1]:"",e.i].filter(Boolean).join(" · "),3)).join("")}</row>`);
-  tp.push(`<row r="7">${cell(7,0,"New time proposition (seconds)",5)}${E.map((e,k)=>cell(7,k+1,Math.round(newT(rb,e)),3)).join("")}${n?fc(7,n+1,`SUM(B7:${colL(n)}7)`,3):""}</row>`);
-  const sh3=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" topLeftCell="B1" activePane="topRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="30" customWidth="1"/>${n?`<col min="2" max="${n+2}" width="16" customWidth="1"/>`:""}</cols><sheetData>${tp.join("")}</sheetData></worksheet>`;
+  /* SMED practice session sheet (Servier layout): title, IDENTIFY > TRANSFER (A) > OPTIMIZE > STANDARDIZE (B), steps as columns */
+  const rb=d.runs.b,E=rb.els,n=E.length,tc=n+1;
+  let tp=[`<row r="1" ht="30" customHeight="1">${cell(1,0,"SMED practice session",2)}${cell(1,1,(A.title||"")+(A.machine?" | "+A.machine:""),0)}</row>`];
+  const m=Math.max(n,4),bd=[0,1,2,3,4].map(k=>Math.round(k*m/4)),mg=[];let r2="";
+  PH.forEach((p,k)=>{const c0=bd[k]+1,c1=bd[k+1];r2+=cell(2,c0,p[0]+"\n"+p[1],1);for(let c=c0+1;c<=c1;c++)r2+=cell(2,c,"",1);if(c1>c0)mg.push(`${colL(c0)}2:${colL(c1)}2`)});
+  const r3=cell(3,1,"A",8)+cell(3,bd[2]+1,"B",8);if(bd[2]>1)mg.push(`B3:${colL(bd[2])}3`);if(m>bd[2]+1)mg.push(`${colL(bd[2]+1)}3:${colL(m)}3`);
+  tp.push(`<row r="2" ht="36" customHeight="1">${r2}</row>`,`<row r="3">${r3}</row>`);
+  tp.push(`<row r="5" ht="60" customHeight="1">${cell(5,0,"STEPS Description",1)}${E.map((e,k)=>cell(5,k+1,e.n||"—",1)).join("")}${cell(5,tc,"TOTAL",1)}</row>`);
+  tp.push(`<row r="6" ht="30" customHeight="1">${cell(6,0,"Time (seconds)",9)}${E.map((e,k)=>cell(6,k+1,Math.round(elDur(rb,e)),10)).join("")}${n?fc(6,tc,`SUM(B6:${colL(n)}6)`,10):cell(6,tc,0,10)}</row>`);
+  tp.push(`<row r="7" ht="42" customHeight="1">${cell(7,0,"Internal (INT) or External (EXT) or Waste (WST)",9)}${E.map((e,k)=>cell(7,k+1,CODE[e.t],10)).join("")}${cell(7,tc,"",10)}</row>`);
+  tp.push(`<row r="8" ht="60" customHeight="1">${cell(8,0,"Improvement ideas",9)}${E.map((e,k)=>cell(8,k+1,idea(e),10)).join("")}${cell(8,tc,"",10)}</row>`);
+  tp.push(`<row r="9" ht="30" customHeight="1">${cell(9,0,"New time proposition",9)}${E.map((e,k)=>cell(9,k+1,Math.round(newStop(rb,e)),10)).join("")}${n?fc(9,tc,`SUM(B9:${colL(n)}9)`,10):cell(9,tc,0,10)}</row>`);
+  const sh3=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" topLeftCell="B1" activePane="topRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="${Math.max(n,4)+1}" width="15" customWidth="1"/></cols><sheetData>${tp.join("")}</sheetData><mergeCells count="${mg.length}">${mg.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
   const s=[];let r=1;const put=(l,v,st,f)=>{s.push(`<row r="${r}">${cell(r,0,l,5)}${f?fc(r,1,v,st):cell(r,1,v,st)}</row>`);r++};
   s.push(`<row r="${r}" ht="26" customHeight="1">${cell(r,0,"SMED summary",2)}</row>`);r++;
   put("Machine",A.machine||"",3);put("From → To",(d.from||"")+" → "+(d.to||""),3);put("Changeover type",d.cotype?COT[d.cotype][1]:"",3);
@@ -290,14 +302,36 @@ function xlsx(A){
   two("Start-up rejects (units)",pos(d.scrapB,1e7)||"",pos(d.scrapA,1e7)||"",4);put("Changeovers sampled",pos(d.nobs,1e4)||1,4);put("Historical median from OEE (min)",pos(d.basemed,1e4)||"",4);
   put("Note",K.hasA?"After = timed changeover after improvements.":"After column is a target estimate from the chosen actions; time a real changeover to confirm.",3);
   const sh2=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="3" width="22" customWidth="1"/></cols><sheetData>${s.join("")}</sheetData></worksheet>`;
-  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="#,##0"/></numFmts><fonts count="4"><font><sz val="10"/><name val="Century Gothic"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Century Gothic"/></font><font><b/><sz val="14"/><color rgb="FF242269"/><name val="Century Gothic"/></font><font><b/><sz val="10"/><color rgb="FF242269"/><name val="Century Gothic"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF242269"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3DEF2"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FF9FB0D6"/></left><right style="thin"><color rgb="FF9FB0D6"/></right><top style="thin"><color rgb="FF9FB0D6"/></top><bottom style="thin"><color rgb="FF9FB0D6"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf fontId="2" applyFont="1"/><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf fontId="3" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1"/></xf><xf numFmtId="9" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1"/></cellXfs></styleSheet>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="#,##0"/></numFmts><fonts count="4"><font><sz val="10"/><name val="Century Gothic"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Century Gothic"/></font><font><b/><sz val="14"/><color rgb="FF242269"/><name val="Century Gothic"/></font><font><b/><sz val="10"/><color rgb="FF242269"/><name val="Century Gothic"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF242269"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3DEF2"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FF9FB0D6"/></left><right style="thin"><color rgb="FF9FB0D6"/></right><top style="thin"><color rgb="FF9FB0D6"/></top><bottom style="thin"><color rgb="FF9FB0D6"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="11"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" wrapText="1" vertical="center"/></xf><xf fontId="2" applyFont="1"/><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf fontId="3" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1"/></xf><xf numFmtId="9" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf fontId="3" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>`;
   const X=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
   return makeZip([
     {name:"[Content_Types].xml",data:X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
     {name:"_rels/.rels",data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-    {name:"xl/workbook.xml",data:X+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Summary" sheetId="1" r:id="rId2"/><sheet name="SMED template" sheetId="3" r:id="rId4"/><sheet name="Elements" sheetId="2" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="2" hidden="1">Elements!$A$2:$L$${last}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+    {name:"xl/workbook.xml",data:X+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Summary" sheetId="1" r:id="rId2"/><sheet name="SMED practice session" sheetId="3" r:id="rId4"/><sheet name="Elements" sheetId="2" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="2" hidden="1">Elements!$A$2:$L$${last}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
     {name:"xl/_rels/workbook.xml.rels",data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/></Relationships>`},
     {name:"xl/styles.xml",data:styles},{name:"xl/worksheets/sheet1.xml",data:sh1},{name:"xl/worksheets/sheet2.xml",data:sh2},{name:"xl/worksheets/sheet3.xml",data:sh3}]);
 }
-window.SMED={blank,clean,steps,bind,sheet,xlsx,kpis,calc,fmt,parseDur};
+/* ---------- training example: Formula 1 pit stop (Servier SMED practice session) ---------- */
+function example(){
+  const E=(n,d,t,a,p,i,nd)=>({n,o:"1",s:0,d,t,w:t==="W"?(/look/i.test(n)?"search":/driver/i.test(n)?"motion":""):"",a,p,i,nd});
+  const b=[E("Entering the pit lane and positioning by technician",60,"I","in","simp","Marked stop box and a lollipop man guide the driver",5),
+    E("The driver gets out of the car",30,"W","elim","","The driver stays in the car",0),
+    E("The car is raised manually",120,"I","in","simp","Quick-lift front and rear jacks",2),
+    E("Mechanic looks for the toolbox",90,"W","elim","","Tools and wheel guns staged at the box before the car arrives",0),
+    E("Mechanic looks for the right tool in the box",60,"W","elim","","One dedicated wheel gun per wheel (shadow board)",0),
+    E("4 screws are unscrewed with manual screwdrivers / Wheels are removed",240,"I","in","par","Single centre nut and a pneumatic wheel gun; one crew per wheel",3),
+    E("New wheels mounted",120,"I","in","par","New wheels pre-warmed and waiting at each corner",2),
+    E("4 screws are screwed manually",200,"I","in","par","Wheel gun on the single centre nut, crews in parallel",2),
+    E("The tire pressure is tested",60,"I","ext","","Pressures set in the tyre blankets before the stop",""),
+    E("The car is lowered down manually",60,"I","in","simp","Quick-release jacks",1),
+    E("The driver gets back in the car",30,"W","elim","","The driver stays in the car",0),
+    E("Accelerates until it moves on the track at the racing speed again",30,"I","in","simp","Pit-lane launch on the release light, speed limiter",10)];
+  let at=0;b.forEach(e=>{e.s=at;at+=e.d});
+  const a=[["Positioning in the marked box",4],["Car lifted by quick jacks",2],["4 wheels changed in parallel (wheel guns)",3],["Car lowered",1],["Launch to racing speed",10]].map(([n,d])=>({n,o:"1",s:0,d,t:"I",w:"",a:"",p:"",i:"",nd:""}));
+  at=0;a.forEach(e=>{e.s=at;at+=e.d});
+  return{id:"EX-SMED-F1",type:"SMED",example:true,status:"done",date:"2026-12-09",opened:"2026-12-09",title:"Formula 1 pit stop: wheel change (SMED practice session)",title_ar:"Pit stop فورمولا 1: تغيير الكاوتش (تمرين SMED)",
+    machine:"Formula 1 car",note:"Training example from the Servier SMED practice session. Times are illustrative.",qa:{},iv:{},cz:{},
+    data:{smed:clean({from:"Medium tyres",to:"Hard tyres",cotype:"fmt",lanes:"1",freq:"2",costh:"",target:"1",team:"Pit crew",nobs:"1",basemed:"",scrapB:"",scrapA:"",
+      runs:{b:{t0:0,fg:0,fs:0,cur:{},els:b},a:{t0:0,fg:0,fs:0,cur:{},els:a}},kit:"Wheel guns, jacks and 4 pre-warmed wheels staged at the box before the car arrives",sop:"Pit stop choreography: one crew per wheel, fixed positions",cc:"",training:"Crew practises the stop before each race",audit:"Every stop timed; review after the race"})}}}
+window.SMED={blank,clean,steps,bind,sheet,xlsx,kpis,calc,fmt,parseDur,example};
 })();

@@ -523,7 +523,7 @@ function anCard(a){
 function renderAn(){
   const mine=ANS().slice().sort((x,y)=>String(y.updated).localeCompare(String(x.updated)));
   const kzx=(((window.KB_OPEX||{}).kaizen||{}).examples||[]).filter(x=>x&&x.data&&x.data.kz).map(x=>Object.assign({},x,{data:{kz:Object.assign(blankData("Kaizen").kz,x.data.kz)}}));
-  const ex=(window.AN_EX||[]).concat(kzx);
+  const ex=(window.SMED?[SMED.example()]:[]).concat(window.AN_EX||[],kzx);
   if(!$("#anMine"))return;
   $("#anMine").innerHTML=mine.map(anCard).join("")||'<div class="card center muted">لسه معملتش تحليل. اضغط على "تحليل جديد" أو سجّل عطل وهيعرض عليك.</div>';
   $("#anEx").innerHTML=ex.length?ex.map(anCard).join(""):'<div class="muted">الأمثلة مش متحمّلة (examples.js)</div>';
