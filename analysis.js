@@ -8,7 +8,7 @@ const isIssue=e=>!!e&&ISSUE_CATS.includes(e.category);
 const suggestType=e=>e&&/Kaizen|Cost Saving/.test(e.category)?"Kaizen":((+e.dt||0)>=4||(+e.sav||0)>=20000)?"A3":"3C";
 const KZ_CATS=["Kaizen / Improvement","Cost Saving"];
 const T2=(ar,en)=>isEN()?(window.I18N&&I18N.isFR()?I18N.fr(en):en):ar;
-const TYPES=["JDI","3C","A3","Kaizen","DMAIC"],COACHED=["3C","A3","Kaizen"],TCOL={JDI:"#FDC300","3C":"#47BFD9",A3:"#F55B41",Kaizen:"#91C361",DMAIC:"#9B7DCD"};
+const TYPES=["JDI","3C","A3","Kaizen","DMAIC","SMED"],COACHED=["3C","A3","Kaizen"],TCOL={JDI:"#FDC300","3C":"#47BFD9",A3:"#F55B41",Kaizen:"#91C361",DMAIC:"#9B7DCD",SMED:"#5B63B7"};
 const coached=()=>COACHED.includes(AD.type);
 const KZ_KIND={quick:"Quick Kaizen",event:"Kaizen Event",standard:"Standard Kaizen"};
 const KZ_STD=[["sop","SOP updated"],["opl","OPL / one-point lesson"],["pm","PM checklist updated"],["training","Team trained"],["visual","Visual control"]];
@@ -42,6 +42,7 @@ const blankRows=n=>arr(n,()=>({activity:"",who:"",start:"",due:"",status:""}));
 const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?`${m[3]}/${m[2]}/${m[1]}`:(s||"")};
 
 function blankData(type){
+  if(type==="SMED")return{smed:SMED.blank()};
   if(type==="JDI")return{jdi:{problem:"",gemba:"",action:"",owner:"",due:"",pdca:"",effective:"",evidence:""}};
   if(type==="DMAIC")return{dm:{problem:"",goal:"",scope:"",ctq:"",business:"",sponsor:"",lead:"",belt:"",team:"",metric:"",unit:"",baseline:"",target:"",data_plan:"",msa:"",
     sipoc:"",voc:"",risk:"",causes:"",verified:"",solutions:"",pilot:"",result:"",control_plan:"",owner:"",sop:"",sustain:"",gates:{D:"",M:"",A:"",I:"",C:""}}};
@@ -53,7 +54,7 @@ function blankData(type){
     actions:blankRows(8),metrics:arr(3,()=>({name:"",baseline:"",goal:"",current:""})),comments:"",followups:blankRows(4)}};
 }
 function setOwner(A,p){const d=A.data;if(d.c3)d.c3.initials=initials(p.name);else if(d.a3)d.a3.originator=p.name||"";else if(d.kz)d.kz.leader=p.name||"";
-  else if(d.jdi){d.jdi.owner=p.name||"";d.jdi.due=METH.addDays(A.opened||today(),METH.days("JDI"))}else if(d.dm)d.dm.lead=p.name||""}
+  else if(d.jdi){d.jdi.owner=p.name||"";d.jdi.due=METH.addDays(A.opened||today(),METH.days("JDI"))}else if(d.dm)d.dm.lead=p.name||"";else if(d.smed)d.smed.team=p.name||""}
 /* text carried up when a problem is escalated (JDI -> 3C -> A3 -> DMAIC) */
 function srcText(s){const t=srcText0(s),iv=s.iv&&s.iv.sym&&s.iv.sym.t||"";return t&&t!==s.title?t:(iv||t)}
 function srcText0(s){const d=s.data||{};
@@ -76,7 +77,7 @@ function cleanAnalysis0(a){
     if(t&&typeof t==="object"){const o={};for(const k in t)o[k]=merge(t[k],s&&typeof s==="object"?s[k]:undefined);return o}
     return typeof s==="string"||typeof s==="number"?String(s).slice(0,1500):t};
   return{id:String(a.id),entryId:a.entryId?String(a.entryId):null,type:a.type,title:String(a.title||"").slice(0,120),machine:String(a.machine||"").slice(0,80),date:/^\d{4}-\d{2}-\d{2}$/.test(a.date)?a.date:today(),
-    data:merge(b,d),qa:a.qa&&typeof a.qa==="object"?Object.fromEntries(Object.entries(a.qa).slice(0,20).map(([k,v])=>[k.slice(0,20),String(v).slice(0,500)])):{},updated:String(a.updated||""),status:a.status==="done"?"done":"draft",cat:typeof a.cat==="string"?a.cat.slice(0,40):"",iv:legacyIv(a),cz:cleanCz(a.cz),tri:a.tri&&typeof a.tri==="object"?Object.fromEntries(Object.entries(a.tri).filter(([k,v])=>/^tr_[a-z]{1,10}$/.test(k)&&typeof v==="string").map(([k,v])=>[k,v.slice(0,20)])):undefined};
+    data:a.type==="SMED"?{smed:SMED.clean(d.smed)}:merge(b,d),qa:a.qa&&typeof a.qa==="object"?Object.fromEntries(Object.entries(a.qa).slice(0,20).map(([k,v])=>[k.slice(0,20),String(v).slice(0,500)])):{},updated:String(a.updated||""),status:a.status==="done"?"done":"draft",cat:typeof a.cat==="string"?a.cat.slice(0,40):"",iv:legacyIv(a),cz:cleanCz(a.cz),tri:a.tri&&typeof a.tri==="object"?Object.fromEntries(Object.entries(a.tri).filter(([k,v])=>/^tr_[a-z]{1,10}$/.test(k)&&typeof v==="string").map(([k,v])=>[k,v.slice(0,20)])):undefined};
 }
 
 function legacyIv(a){const iv=cleanIv(a.iv);if(Object.keys(iv).length||!a.qa||typeof a.qa!=="object")return iv;const q=a.qa,t=k=>typeof q[k]==="string"&&q[k].trim()?q[k].trim().slice(0,500):"";
@@ -129,7 +130,9 @@ function stepJdiChk(){const j=AD.data.jdi;
 function gate(k,i){const g=AD.data.dm.gates[k],p=METH.plan(AD),m=p.ms[i];
   return `<div class="hint" style="background:#F1ECFA;color:#4B2E83">${T2("ميعاد المرحلة حسب المعيار","Phase due per standard")}: <b>${m?dmy(m.date):""}</b></div><div class="chips"><button type="button" data-gate="${k}" class="${g?"on":""}">${g?T2("الـSponsor وافق على المرحلة ","Tollgate approved ")+dmy(g):T2("الـSponsor وافق على المرحلة (Tollgate)","Tollgate approved by the sponsor")}</button></div>`}
 function dmStep(k,i,list,extra){return ()=>(k==="D"?headHtml():"")+fieldsStep(list)+(extra?extra():"")+gate(k,i)}
+const smCtx={get AD(){return AD},save:()=>anSave(),rerender:()=>renderStep(),fieldsStep:l=>fieldsStep(l),headHtml:()=>headHtml(),run:"b",lane:"1"};
 function stepsOf(){
+  if(AD.type==="SMED")return SMED.steps(smCtx);
   if(AD.type==="JDI")return[[()=>T2("المشكلة والـGemba","Problem and Gemba"),()=>headHtml()+fieldsStep([["jdi.problem",T2("إيه المشكلة؟ وإيه المفروض يكون (المعيار)؟","What is the problem? What should it be (standard)?"),"ta",4],["jdi.gemba",T2("شفت إيه في الـGemba؟","What did you see at the Gemba?"),"ta",3]])],
     [()=>T2("الإجراء (Just do it)","Action (just do it)"),stepJdiAct],[()=>T2("اتأكد من الفعالية","Check effectiveness"),stepJdiChk]];
   if(AD.type==="DMAIC")return[
@@ -179,6 +182,7 @@ function bindBody(){
   $$("#anBody [data-kzi]").forEach(b=>b.onclick=()=>{tg(AD.data.kz.impact,b.dataset.kzi);b.classList.toggle("on")});
   $$("#anBody [data-kzl]").forEach(b=>b.onclick=()=>{tg(AD.data.kz.loss,b.dataset.kzl);b.classList.toggle("on")});
   $$("#anBody [data-kzs]").forEach(b=>b.onclick=()=>{tg(AD.data.kz.std,b.dataset.kzs);b.classList.toggle("on")});
+  if(AD.type==="SMED")SMED.bind($("#anBody"),smCtx);
   const gt=$("#gTitle");if(gt)gt.oninput=()=>{AD.title=gt.value.trim()};const gm=$("#gMach");if(gm)gm.onchange=()=>{AD.machine=gm.value};
   $$("#anBody [data-pdca]").forEach(b=>b.onclick=()=>{AD.data.jdi.pdca=AD.data.jdi.pdca===b.dataset.pdca?"":b.dataset.pdca;renderStep()});
   $$("#anBody [data-eff]").forEach(b=>b.onclick=()=>{AD.data.jdi.effective=AD.data.jdi.effective===b.dataset.eff?"":b.dataset.eff;renderStep()});
@@ -268,7 +272,7 @@ function wizNext(){
   const st=stepsOf();
   if(anStep===0&&!AD.machine&&!AD.entryId){toast(T2("اختار الماكينة الأول","Choose the machine first"));return}
   if(anStep===1&&window.COACH&&coached())COACH.build(AD,false);
-  if(!AD.title)AD.title=(AD.data.a3&&AD.data.a3.what||AD.data.c3&&AD.data.c3.concern||AD.data.kz&&AD.data.kz.before||AD.data.jdi&&AD.data.jdi.problem||AD.data.dm&&AD.data.dm.problem||"").split(/[.\n]/)[0].slice(0,80)||T2("تحليل","Analysis");
+  if(!AD.title)AD.title=(AD.data.a3&&AD.data.a3.what||AD.data.c3&&AD.data.c3.concern||AD.data.kz&&AD.data.kz.before||AD.data.jdi&&AD.data.jdi.problem||AD.data.dm&&AD.data.dm.problem||AD.data.smed&&[AD.data.smed.from,AD.data.smed.to].filter(Boolean).join(" → ")||"").split(/[.\n]/)[0].slice(0,80)||T2("تحليل","Analysis");
   anSave();
   if(anStep>=st.length-1){$("#anWiz").classList.remove("show");AD.status="done";anSave();openView(AD);renderAn();return}
   anStep++;renderStep();
@@ -349,7 +353,7 @@ function dmHtml(A){const d=A.data.dm,g=d.gates,ph=(k,n,rows)=>`<div class="dmp">
   ${ph("A","Analyze",gsRow("Root causes (Xs)",d.causes)+gsRow("Verified by",d.verified))}
   ${ph("I","Improve",gsRow("Solutions",d.solutions)+gsRow("Risk / change control",d.risk)+gsRow("Pilot",d.pilot)+gsRow("Result vs baseline",d.result))}
   ${ph("C","Control",gsRow("Control plan",d.control_plan)+gsRow("Process owner",d.owner)+gsRow("SOPs",d.sop)+gsRow("Post-closure check",d.sustain))}</div></div>`}
-const sheetHtml=A=>A.type==="JDI"?jdiHtml(A):A.type==="DMAIC"?dmHtml(A):A.type==="3C"?c3Html(A):A.type==="Kaizen"?kzHtml(A):a3Html(A);
+const sheetHtml=A=>A.type==="SMED"?SMED.sheet(A):A.type==="JDI"?jdiHtml(A):A.type==="DMAIC"?dmHtml(A):A.type==="3C"?c3Html(A):A.type==="Kaizen"?kzHtml(A):a3Html(A);
 
 /* ---------- viewer ---------- */
 let VA=null,vz=1;
@@ -374,7 +378,7 @@ function applyZoom(){const s=$("#anSheet");s.style.zoom=vz;}
 $("#anZin").onclick=()=>{vz=Math.min(1.6,vz+0.15);applyZoom()};$("#anZout").onclick=()=>{vz=Math.max(0.25,vz-0.15);applyZoom()};
 $("#anVClose").onclick=()=>$("#anView").classList.remove("show");
 $("#anVPrint").onclick=()=>{const z=$("#anSheet").style.zoom;$("#anSheet").style.zoom=1;window.print();$("#anSheet").style.zoom=z};
-$("#anVEdit").onclick=()=>{$("#anView").classList.remove("show");openWizard(VA,AD&&AD.id===VA.id&&anStep>1?anStep:2)};
+$("#anVEdit").onclick=()=>{$("#anView").classList.remove("show");openWizard(VA,AD&&AD.id===VA.id&&anStep>1?anStep:VA.type==="SMED"?1:2)};
 $("#anVDel").onclick=()=>{if(!confirm(tr("تمسح التحليل ده؟")))return;S.analyses=ANS().filter(x=>x.id!==VA.id);save();$("#anView").classList.remove("show");renderAn();toast("اتمسح")};
 $("#anVCopy").onclick=()=>{const c=JSON.parse(JSON.stringify(VA));delete c.example;c.id=uid();c.entryId=null;c.status="draft";c.note=undefined;c.opened=today();c.closedOn="";c.title=VA.title+" (copy)";const k=cleanAnalysis(c);if(!k)return toast("تعذّر النسخ");AD=k;anSave();$("#anView").classList.remove("show");openWizard(AD,2);toast("اتنسخ لتحليلاتي. عدّل عليه")};
 $("#anVXlsx").onclick=async()=>{try{toast("بجهّز ملف Excel...");const b=await exportAnalysisXlsx(VA);await shareBlob(b,`${VA.type}_${(VA.title||"analysis").replace(/[^\w؀-ۿ]+/g,"_").slice(0,30)}_${today()}.xlsx`,"تحليل "+VA.type)}catch(e){console.error(e);toast("ملف Excel ماطلعش. ممكن تعمل طباعة PDF بدله")}};
@@ -490,6 +494,7 @@ function kzCells(A){const k=A.data.kz,c={},put=(r,v)=>{if(v!=null&&v!=="")c[r]=v
   ["sop","opl","pm","training","visual"].forEach((id,i)=>{c["B"+(26+i)]=k.std.includes(id)?"\u2611":"\u2610"});
   return c}
 async function exportAnalysisXlsx(A){
+  if(A.type==="SMED")return SMED.xlsx(A);
   const T=await loadTpl(),parts=await unzipAll(b64u8(A.type==="3C"?T.c3:A.type==="Kaizen"?T.kz:T.a3).buffer),dec=new TextDecoder(),enc=new TextEncoder();
   const find=n=>parts.find(p=>p.name===n);
   const sh=find("xl/worksheets/sheet1.xml");let xml=dec.decode(sh.data);
