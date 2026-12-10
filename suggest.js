@@ -4,8 +4,9 @@
    Content: window.KB_SUGG (sugg_kb.js). Stored in S.sg. Leaves the phone only when the user shares it. */
 const K=()=>window.KB_SUGG;
 const LG=()=>window.I18N&&I18N.lang?I18N.lang():(isEN()?"en":"ar");
-const L=o=>o?(o[LG()]||o.en||o.ar||""):"";
-const T3=(ar,en,fr)=>({ar,en,fr})[LG()]||en;
+const tx=s=>window.I18N&&I18N.isDict&&I18N.isDict()?I18N.fr(s):s;
+const L=o=>o?(o[LG()]||(LG()!=="ar"&&o.en?tx(o.en):"")||o.en||o.ar||""):"";
+const T3=(ar,en,fr)=>{const l=LG();return l==="ar"?ar:l==="fr"?(fr||tx(en)):l==="en"?en:tx(en)};
 const uid=()=>"SG-"+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
 const nrm=s=>String(s||"").toLowerCase().replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"");
 const num=v=>{const n=parseFloat(String(v==null?"":v).replace(/,/g,""));return isFinite(n)?n:null};

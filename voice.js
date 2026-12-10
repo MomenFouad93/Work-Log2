@@ -34,7 +34,7 @@ const M={
   goKbd:["مايك التطبيق مش شغال كويس على الآيفون. المرة الجاية هيفتح مايك الكيبورد، وهو أدق","The in-app mic is unreliable on iPhone. Next time the keyboard mic opens instead; it is more accurate","Le micro de l'app est peu fiable sur iPhone. La prochaine fois, le micro du clavier s'ouvrira ; il est plus précis"],
   nosr:["المتصفح مش بيدعم الصوت. استخدم ميكروفون لوحة المفاتيح","This browser has no voice input. Use the keyboard mic","Ce navigateur n'a pas de saisie vocale. Utilisez le micro du clavier"]
 };
-const T=k=>{const a=M[k]||[k,k,k],l=L();return l==="en"?a[1]:l==="fr"?a[2]:a[0]};
+const T=k=>{const a=M[k]||[k,k,k],l=L();return l==="ar"?a[0]:l==="fr"?a[2]:l==="en"?a[1]:(window.I18N&&I18N.fr?I18N.fr(a[1]):a[1])};
 const say=k=>{try{(window.toast||function(){})(T(k))}catch(e){}};
 const clean=s=>String(s||"").replace(/\s+/g," ").trim();
 /* join results; iPhone and Android sometimes repeat earlier words inside later results */

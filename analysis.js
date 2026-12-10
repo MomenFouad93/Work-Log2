@@ -7,7 +7,7 @@ const ISSUE_CATS=["Breakdown Fixed","Safety","GMP / Quality","Energy & Utilities
 const isIssue=e=>!!e&&ISSUE_CATS.includes(e.category);
 const suggestType=e=>e&&/Kaizen|Cost Saving/.test(e.category)?"Kaizen":((+e.dt||0)>=4||(+e.sav||0)>=20000)?"A3":"3C";
 const KZ_CATS=["Kaizen / Improvement","Cost Saving"];
-const T2=(ar,en)=>isEN()?(window.I18N&&I18N.isFR()?I18N.fr(en):en):ar;
+const T2=(ar,en)=>isEN()?(window.I18N&&I18N.isDict()?I18N.fr(en):en):ar;
 const TYPES=["JDI","3C","A3","Kaizen","DMAIC","SMED"],COACHED=["3C","A3","Kaizen"],TCOL={JDI:"#FDC300","3C":"#47BFD9",A3:"#F55B41",Kaizen:"#91C361",DMAIC:"#9B7DCD",SMED:"#5B63B7"};
 const coached=()=>COACHED.includes(AD.type);
 const KZ_KIND={quick:"Quick Kaizen",event:"Kaizen Event",standard:"Standard Kaizen"};
@@ -69,7 +69,7 @@ const ANS=()=>(S.analyses=S.analyses||[]);
 function anSave(){const i=ANS().findIndex(x=>x.id===AD.id);AD.updated=new Date().toISOString();if(i>=0)ANS()[i]=AD;else ANS().push(AD);save()}
 function anOf(entryId){return ANS().filter(a=>a.entryId===entryId)}
 function cleanAnalysis(a){const o=cleanAnalysis0(a);if(!o)return o;const d=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:"";
-  o.opened=d(a.opened)||o.date;o.closedOn=d(a.closedOn);if(TYPES.includes(a.esc))o.esc=a.esc;if(a.from&&/^AN-[\w-]{1,40}$/.test(String(a.from)))o.from=String(a.from);return o}
+  o.opened=d(a.opened)||o.date;o.closedOn=d(a.closedOn);if(TYPES.includes(a.esc))o.esc=a.esc;o.d6=Array.isArray(a.d6)?a.d6.filter(k=>METH.D6.includes(k)).slice(0,6):[];if(a.from&&/^AN-[\w-]{1,40}$/.test(String(a.from)))o.from=String(a.from);return o}
 function cleanAnalysis0(a){
   if(!a||typeof a!=="object"||!/^AN-/.test(String(a.id||""))||!TYPES.includes(a.type))return null;
   const b=blankData(a.type),d=a.data||{};
@@ -105,6 +105,7 @@ function startAnalysis(type,entry,tri,src){
   if(ex){openWizard(ex,0);return}
   AD={id:uid(),entryId:e?e.id:null,type,title:e?e.title:"",machine:e?e.machine:"",date:e?e.date:today(),opened:today(),data:blankData(type),qa:{},iv:{},cz:{},cat:e?e.category:"",updated:"",status:"draft"};
   if(tri&&Object.keys(tri).length)AD.tri=Object.assign({},tri);
+  AD.d6=tri&&Array.isArray(tri.d6)?tri.d6.slice():(e&&METH.CAT6[e.category]?[METH.CAT6[e.category]]:[]);
   if(tri){if(tri.tr_rep&&type!=="Kaizen")AD.iv.rep={v:tri.tr_rep};if(!e&&tri.tr_crit==="gmp")AD.cat="GMP / Quality";if(!e&&tri.tr_crit==="safety")AD.cat="Safety";if(type==="Kaizen"&&tri.tr_size)AD.iv.kz_kind={v:tri.tr_size==="small"?"quick":"event"}}
   if(e){const d=String(e.desc||e.title||"").slice(0,500);if(type==="Kaizen")AD.iv.kz_before={t:d};else{AD.iv.sym={t:d};if(+e.dt)AD.iv.dur={v:String(e.dt)}}}
   const p=S.profile||{};setOwner(AD,p);
@@ -163,7 +164,9 @@ function renderStep(){
   $("#anProg").innerHTML=st.map((s,i)=>`<i class="${i<anStep?"d":i===anStep?"c":""}"></i>`).join("");
   $("#anStepName").textContent=T2(`خطوة ${anStep+1} من ${st.length}: `,`Step ${anStep+1} of ${st.length}: `)+st[anStep][0]();
   const keep=$("#anBody").scrollTop,same=renderStep.last===AD.id+"|"+anStep;renderStep.last=AD.id+"|"+anStep;
-  $("#anBody").innerHTML=(window.METH?METH.banner(AD):"")+st[anStep][1]();bindBody();
+  const d6row=anStep===0?`<div class="d6row"><span>${T2("الفجوة في الـ6D:","6D gap:")}</span>${METH.D6.map(k=>`<button type="button" data-d6="${k}" class="${(AD.d6||[]).includes(k)?"on":""}" style="--c:${METH.D6C[k]}">${esc(METH.d6name(k))}</button>`).join("")}</div>`:"";
+  $("#anBody").innerHTML=(window.METH?METH.banner(AD):"")+d6row+st[anStep][1]();bindBody();
+  $$("#anBody [data-d6]").forEach(b=>b.onclick=()=>{const l=AD.d6=AD.d6||[],k=b.dataset.d6,i=l.indexOf(k);if(i<0)l.push(k);else l.splice(i,1);b.classList.toggle("on")});
   const rr=()=>{renderStep()};
   if(anStep===0&&window.COACH&&coached())COACH.bindInterview($("#anBody"),AD,rr);
   else if(anStep===1&&window.COACH&&coached())COACH.bindCoach($("#anBody"),AD,rr,switchTool,()=>{anSave();anStep=2;renderStep();toast(T2("النموذج اتملى. راجع كل خطوة وعدّل","Sheet filled. Review each step and edit"))});
@@ -518,34 +521,80 @@ async function exportAnalysisXlsx(A){
 
 /* ---------- list tab ---------- */
 function anCard(a){
-  return `<div class="item" data-an="${esc(a.id)}" style="border-inline-start-color:${TCOL[a.type]||"#F55B41"}"><div class="top"><span>${esc(a.date||"")}</span><span><b>${a.type}</b>${a.example?" · مثال":""}${a.status==="draft"?" · مسودة":""}</span></div>${a.example?"":`<div style="margin:2px 0">${METH.badge(a)}</div>`}<div class="ti" dir="auto">${esc((!isEN()&&a.title_ar)||(window.I18N&&I18N.isFR()?I18N.fr(a.title||""):a.title)||a.title_ar||"")}</div><div><span class="chip">${esc(a.machine||"")}</span></div></div>`;
+  return `<div class="item" data-an="${esc(a.id)}" style="border-inline-start-color:${TCOL[a.type]||"#F55B41"}"><div class="top"><span>${esc(a.date||"")}</span><span><b>${a.type}</b>${a.example?" · مثال":""}${a.status==="draft"?" · مسودة":""}</span></div>${a.example?"":`<div style="margin:2px 0">${METH.badge(a)} ${METH.d6dots(a)}</div>`}<div class="ti" dir="auto">${esc((!isEN()&&a.title_ar)||(window.I18N&&I18N.isDict()?I18N.fr(a.title||""):a.title)||a.title_ar||"")}</div><div><span class="chip">${esc(a.machine||"")}</span></div></div>`;
 }
+/* ---------- filter and sort my analyses ---------- */
+const FK="wl.anF";let FLT={};try{FLT=JSON.parse(localStorage.getItem(FK)||"{}")||{}}catch(e){FLT={}}
+(()=>{if(typeof FLT!=="object"||Array.isArray(FLT))FLT={};["d6","m"].forEach(k=>{if(!Array.isArray(FLT[k]))FLT[k]=[];FLT[k]=FLT[k].filter(x=>typeof x==="string")});["q","st","mach","sort"].forEach(k=>{if(FLT[k]!=null&&typeof FLT[k]!=="string")delete FLT[k]});FLT.mon=FLT.mon?1:0})();
+const fsave=()=>{try{localStorage.setItem(FK,JSON.stringify(FLT))}catch(e){}};
+const ST_=[["open",["مفتوحة","Open"]],["over",["متأخرة","Overdue"]],["due7",["ميعادها خلال 7 أيام","Due within 7 days"]],["closed",["اتقفلت","Closed"]],["esc",["اتصعّدت","Escalated"]],["draft",["مسودة","Draft"]]];
+const SO_=[["urgent",["الأكثر إلحاحاً","Most urgent"]],["new",["الأحدث","Newest"]],["old",["الأقدم","Oldest"]],["due",["ميعاد القفل","Due date"]],["type",["الطريقة","Method"]],["mach",["الماكينة","Machine"]]];
+const PRE_=[["q",["عرض الجودة","Quality view"],{d6:["Q"]}],["s",["عرض السلامة","Safety view"],{d6:["S"]}],["late",["المتأخر","Overdue"],{st:"over"}],["mon",["الشهر ده","This month"],{mon:1}]];
+function fmatch(a){const p=METH.plan(a),dm=METH.dims(a),q=(FLT.q||"").trim().toLowerCase();
+  if(q&&!((a.title||"")+" "+(a.machine||"")+" "+a.type).toLowerCase().includes(q))return false;
+  if(FLT.d6&&FLT.d6.length&&!FLT.d6.some(k=>dm.includes(k)))return false;
+  if(FLT.m&&FLT.m.length&&!FLT.m.includes(a.type))return false;
+  if(FLT.mach&&a.machine!==FLT.mach)return false;
+  if(FLT.mon&&String(a.opened||a.date||"").slice(0,7)!==METH.todayIso().slice(0,7))return false;
+  const s=FLT.st;if(s==="open"&&a.closedOn)return false;if(s==="over"&&p.state!=="over")return false;if(s==="due7"&&(a.closedOn||p.left<0||p.left>7))return false;
+  if(s==="closed"&&(!a.closedOn||a.esc))return false;if(s==="esc"&&!a.esc)return false;if(s==="draft"&&a.status!=="draft")return false;return true}
+function fsort(l){const k=FLT.sort||"urgent",P=a=>METH.plan(a);
+  return l.sort((x,y)=>k==="new"?String(y.opened||y.date).localeCompare(String(x.opened||x.date)):k==="old"?String(x.opened||x.date).localeCompare(String(y.opened||y.date)):k==="due"?String(P(x).due).localeCompare(String(P(y).due)):k==="type"?TYPES.indexOf(x.type)-TYPES.indexOf(y.type):k==="mach"?String(x.machine).localeCompare(String(y.machine)):((x.closedOn?1:0)-(y.closedOn?1:0))||(P(x).left-P(y).left))}
+function filterBar(all){const mach=[...new Set(all.map(a=>a.machine).filter(Boolean))].sort(),cnt=f=>all.filter(f).length,on=(c)=>c?"on":"";
+  const n=(FLT.q?1:0)+(FLT.d6||[]).length+(FLT.m||[]).length+(FLT.st?1:0)+(FLT.mach?1:0)+(FLT.mon?1:0);
+  return `<div class="anflt"><div class="anf1"><input id="anfQ" type="search" placeholder="${esc(T2("دوّر بالعنوان أو الماكينة","Search title or machine"))}" value="${esc(FLT.q||"")}"><select id="anfSort" aria-label="sort">${SO_.map(([k,t])=>`<option value="${k}" ${FLT.sort===k||(!FLT.sort&&k==="urgent")?"selected":""}>${esc(T2(t[0],t[1]))}</option>`).join("")}</select></div>
+   <div class="anfpre">${PRE_.map(([k,t])=>`<button type="button" data-fpre="${k}">${esc(T2(t[0],t[1]))}</button>`).join("")}</div>
+   <details class="anfmore" ${n?"open":""}><summary>${T2("فلتر","Filter")}${n?` (${n})`:""}</summary>
+   <div class="anfg"><span>6D</span><div class="chips">${METH.D6.map(k=>`<button type="button" data-f6="${k}" class="${on((FLT.d6||[]).includes(k))}" style="border-inline-start:5px solid ${METH.D6C[k]}">${esc(METH.d6name(k))} <small>${cnt(a=>METH.dims(a).includes(k))}</small></button>`).join("")}</div></div>
+   <div class="anfg"><span>${T2("الطريقة","Method")}</span><div class="chips">${TYPES.map(t=>`<button type="button" data-fm="${t}" class="${on((FLT.m||[]).includes(t))}" style="border-inline-start:5px solid ${TCOL[t]}">${t} <small>${cnt(a=>a.type===t)}</small></button>`).join("")}</div></div>
+   <div class="anfg"><span>${T2("الحالة","Status")}</span><div class="chips">${ST_.map(([k,t])=>`<button type="button" data-fs="${k}" class="${on(FLT.st===k)}">${esc(T2(t[0],t[1]))}</button>`).join("")}</div></div>
+   ${mach.length?`<div class="anfg"><span>${T2("الماكينة","Machine")}</span><select id="anfM"><option value="">${T2("كل الماكينات","All machines")}</option>${mach.map(m=>`<option ${FLT.mach===m?"selected":""}>${esc(m)}</option>`).join("")}</select></div>`:""}
+   </details><div class="anfres"><span id="anfN"></span>${n?`<button type="button" class="btn ghost" id="anfClr">${T2("امسح الفلتر","Clear filters")}</button>`:""}</div></div>`}
+function bindFilter(){const re=()=>{fsave();renderAn()};
+  const q=$("#anfQ");if(q)q.oninput=()=>{FLT.q=q.value;fsave();renderList()};
+  const so=$("#anfSort");if(so)so.onchange=()=>{FLT.sort=so.value;re()};
+  const mm=$("#anfM");if(mm)mm.onchange=()=>{FLT.mach=mm.value;re()};
+  const tg=(k,v)=>{const l=FLT[k]=FLT[k]||[],i=l.indexOf(v);if(i<0)l.push(v);else l.splice(i,1)};
+  $$("[data-f6]").forEach(b=>b.onclick=()=>{tg("d6",b.dataset.f6);re()});$$("[data-fm]").forEach(b=>b.onclick=()=>{tg("m",b.dataset.fm);re()});
+  $$("[data-fs]").forEach(b=>b.onclick=()=>{FLT.st=FLT.st===b.dataset.fs?"":b.dataset.fs;re()});
+  $$("[data-fpre]").forEach(b=>b.onclick=()=>{const p=PRE_.find(x=>x[0]===b.dataset.fpre);FLT=Object.assign({sort:FLT.sort},p[2]);re()});
+  const c=$("#anfClr");if(c)c.onclick=()=>{FLT={sort:FLT.sort};re()}}
+function renderList(){const all=ANS(),l=fsort(all.filter(fmatch));
+  $("#anMine").innerHTML=l.map(anCard).join("")||(all.length?`<div class="card center muted">${T2("مفيش تحليل بالفلتر ده.","No analysis matches these filters.")}</div>`:'<div class="card center muted">لسه معملتش تحليل. اضغط على "تحليل جديد" أو سجّل عطل وهيعرض عليك.</div>');
+  const nn=$("#anfN");if(nn)nn.textContent=`${l.length} / ${all.length}`;
+  $$("#anMine .item").forEach(el=>el.onclick=()=>{const a=ANS().find(x=>x.id===el.dataset.an);if(a)openView(a)})}
 function renderAn(){
   const mine=ANS().slice().sort((x,y)=>String(y.updated).localeCompare(String(x.updated)));
   const kzx=(((window.KB_OPEX||{}).kaizen||{}).examples||[]).filter(x=>x&&x.data&&x.data.kz).map(x=>Object.assign({},x,{data:{kz:Object.assign(blankData("Kaizen").kz,x.data.kz)}}));
   const ex=(window.SMED?[SMED.example()]:[]).concat(window.AN_EX||[],kzx);
   if(!$("#anMine"))return;
-  $("#anMine").innerHTML=mine.map(anCard).join("")||'<div class="card center muted">لسه معملتش تحليل. اضغط على "تحليل جديد" أو سجّل عطل وهيعرض عليك.</div>';
+  const fb=$("#anFilt");if(fb){fb.innerHTML=mine.length?filterBar(mine):"";bindFilter()}
+  renderList();
   $("#anEx").innerHTML=ex.length?ex.map(anCard).join(""):'<div class="muted">الأمثلة مش متحمّلة (examples.js)</div>';
-  $$("#anMine .item").forEach(el=>el.onclick=()=>{const a=ANS().find(x=>x.id===el.dataset.an);if(a)openView(a)});
   $$("#anEx .item").forEach(el=>el.onclick=()=>{const a=ex.find(x=>x.id===el.dataset.an);if(a)openView(a)});
 }
-let TRI={};
+let TRI={},ASS={};
 function chooseType(entry){
-  const sug=entry?suggestType(entry):(Object.keys(TRI).length&&window.COACH?COACH.triageRec(TRI):"");
+  const ar=METH.assess(ASS),sug=ar&&ar.m?ar.m:entry?suggestType(entry):"";
   $("#anChooseBody").innerHTML=(entry?`<div class="hint" style="background:#E8EEFB;color:#242269" dir="auto">${esc(entry.title)} · ${esc(entry.machine)}</div>`:"")
-   +`<div class="muted" style="margin-bottom:8px">${T2("اختار نوع التحليل:","Choose the analysis type:")}</div>`
+   +METH.assessHtml(ASS)
    +METH.treeHtml()
+   +`<div class="muted" style="margin:10px 0 8px">${T2("أو اختار الطريقة بنفسك:","Or choose the method yourself:")}</div>`
    +TYPES.map(t=>METH.typeCard(t,sug===t)).join("")
    +`<button class="btn ghost block" id="anCi" style="margin-bottom:10px">${T2("فكرة تحسين صغيرة؟ كارت CI في صندوق الاقتراحات","Small improvement idea? CI card in the suggestion box")}</button>`
-   +(window.COACH?COACH.toolsGuideHtml()+(entry?"":COACH.triageHtml(TRI)):"");
-  $$("#anChooseBody [data-t]").forEach(b=>b.onclick=()=>{$("#anChoose").classList.remove("show");const t=TRI;TRI={};startAnalysis(b.dataset.t,entry,t)});
+   +(window.COACH?COACH.toolsGuideHtml():"");
+  const go=t=>{$("#anChoose").classList.remove("show");const tri=METH.assessTri(ASS),r=METH.assess(ASS);if(r&&r.kz)tri.tr_size=r.kz==="event"?"big":"small";ASS={};startAnalysis(t,entry,tri)};
+  $$("#anChooseBody [data-t]").forEach(b=>b.onclick=()=>go(b.dataset.t));
+  $$("#anChooseBody [data-as-go]").forEach(b=>b.onclick=()=>go(b.dataset.asGo));
+  $$("#anChooseBody [data-as]").forEach(b=>b.onclick=()=>{const [q,o]=b.dataset.as.split("|");
+    if(q==="d6"){const l=ASS.d6=ASS.d6||[],i=l.indexOf(o);if(i<0)l.push(o);else l.splice(i,1)}else ASS[q]=String(ASS[q])===o?undefined:o;
+    if(ASS[q]===undefined)delete ASS[q];const y=$("#anChooseBody").scrollTop;chooseType(entry);$("#anChooseBody").scrollTop=y});
   const ci=$("#anCi");if(ci)ci.onclick=()=>{$("#anChoose").classList.remove("show");if(typeof switchTab==="function")switchTab("add");setTimeout(()=>{const c=$("#sgChip");if(c)c.click()},150)};
   $$("#anChooseBody [data-tr]").forEach(b=>b.onclick=()=>{const [q,o]=b.dataset.tr.split("|");TRI[q]=TRI[q]===o?undefined:o;if(!TRI[q])delete TRI[q];const y=$("#anChooseBody").scrollTop;chooseType(entry);$("#anChooseBody").scrollTop=y});
   $("#anChoose").classList.add("show");
 }
 $("#anChooseClose").onclick=()=>$("#anChoose").classList.remove("show");
-$("#anNew").onclick=()=>chooseType(null);
+$("#anNew").onclick=()=>{ASS={};chooseType(null)};
 /* hooks used by index.html */
 window.anAfterSave=function(entry){if((isIssue(entry)||KZ_CATS.includes(entry.category))&&!anOf(entry.id).length){$("#toast").classList.remove("show");$("#anAsk").dataset.id=entry.id;const sg=suggestType(entry);$("#anAskTxt").textContent=sg==="Kaizen"?T2(`اتسجّل. تحب توثّق "${entry.title}" كـKaizen؟`,`Logged. Document "${entry.title}" as a Kaizen?`):T2(`اتسجّل. تحب نحلل "${entry.title}"؟ ${sg==="A3"?"المشكلة كبيرة، يفضّل A3.":"3C سريع يكفي."}`,`Logged. Analyse "${entry.title}"? ${sg==="A3"?"The problem is big, A3 is recommended.":"A quick 3C is enough."}`);$("#anAsk").classList.add("show")}};
 $("#anAskYes").onclick=()=>{const e=S.entries.find(x=>x.id===$("#anAsk").dataset.id);$("#anAsk").classList.remove("show");if(e)chooseType(e)};

@@ -5,7 +5,8 @@
 (function(){
 const KEY="wl.lang";
 const D={
-"الميكروفون":"Microphone","مايك الكيبورد":"Keyboard mic","مايك التطبيق":"In-app mic","لما تدوس المايك، الكيبورد بيفتح على الخانة. دوس 🎤 اللي في الكيبورد واتكلم. ده إملاء الموبايل نفسه: بيستنى لما تسكت وبيفهم عربي كويس، وبيشتغل من أيقونة الشاشة الرئيسية. للعربي خلّي الكيبورد عربي من 🌐.":"When you tap the mic, the keyboard opens on the field. Tap 🎤 on the keyboard and talk. This is the phone's own dictation: it waits while you pause, understands Arabic well, and works from the home-screen icon. For Arabic, switch the keyboard to Arabic with 🌐.","التطبيق بيسمعك بنفسه. كويس على أندرويد والكمبيوتر. على الآيفون والآيباد ممكن يفصل أو ما يسمعش، خصوصاً من أيقونة الشاشة الرئيسية.":"The app listens by itself. Good on Android and computers. On iPhone and iPad it may cut off or hear nothing, especially from the home-screen icon.","معايير مدة التحليل (بالأيام)":"Analysis standard durations (days)","لما تفتح تحليل، التطبيق بيحسب ميعاد القفل من المدة دي وبيوريك المراحل. الأرقام افتراضية، عدّلها على standard الموقع.":"When you open an analysis, the app sets its due date from this duration and shows its stages. These are defaults; change them to the site standard.","حفظ المدد":"Save durations","رجّع الافتراضي":"Reset to defaults","حل المشاكل: JDI · 3C · A3 · Kaizen · DMAIC":"Problem solving: JDI · 3C · A3 · Kaizen · DMAIC","اختار الطريقة بشجرة القرار بتاعة Servier: روح الـGemba، ولو فيه أثر EHS أو GMP اتبع الـEvent أو الـDRF. بعد كده حسب التعقيد: JDI للبسيطة، 3C للمتوسطة، A3 للمعقدة، ولو المشكلة ما اختفتش اطلع للمستوى اللي بعده لحد DMAIC. كل تحليل ليه مدة معيارية وميعاد قفل ومراحل، وما يتقفلش غير لما الفعالية تتأكد.":"Choose the method with the Servier decision tree: go to the Gemba, and if there is an EHS or GMP impact follow the Event or DRF process. Then by complexity: JDI for simple, 3C for medium, A3 for complex, and if the problem does not go away move up a level up to DMAIC. Every analysis has a standard duration, a due date and stages, and closes only when effectiveness is confirmed.","حلل المشكلة (JDI / 3C / A3)":"Analyse the problem (JDI / 3C / A3)","اتكلم بمايك الكيبورد، وبعدين دوس خلصت":"Talk with the keyboard mic, then tap Done",
+"الرئيسية":"Home","فيه تحديث جديد للتطبيق":"A new app update is ready","حدّث دلوقتي":"Update now",
+"الميكروفون":"Microphone","مايك الكيبورد":"Keyboard mic","مايك التطبيق":"In-app mic","لما تدوس المايك، الكيبورد بيفتح على الخانة. دوس 🎤 اللي في الكيبورد واتكلم. ده إملاء الموبايل نفسه: بيستنى لما تسكت وبيفهم عربي كويس، وبيشتغل من أيقونة الشاشة الرئيسية. للعربي خلّي الكيبورد عربي من 🌐.":"When you tap the mic, the keyboard opens on the field. Tap 🎤 on the keyboard and talk. This is the phone's own dictation: it waits while you pause, understands Arabic well, and works from the home-screen icon. For Arabic, switch the keyboard to Arabic with 🌐.","التطبيق بيسمعك بنفسه. كويس على أندرويد والكمبيوتر. على الآيفون والآيباد ممكن يفصل أو ما يسمعش، خصوصاً من أيقونة الشاشة الرئيسية.":"The app listens by itself. Good on Android and computers. On iPhone and iPad it may cut off or hear nothing, especially from the home-screen icon.","معايير مدة التحليل (بالأيام)":"Analysis standard durations (days)","لما تفتح تحليل، التطبيق بيحسب ميعاد القفل من المدة دي وبيوريك المراحل. الأرقام افتراضية، عدّلها على standard الموقع.":"When you open an analysis, the app sets its due date from this duration and shows its stages. These are defaults; change them to the site standard.","حفظ المدد":"Save durations","رجّع الافتراضي":"Reset to defaults","حل المشاكل: JDI · 3C · A3 · Kaizen · DMAIC · SMED":"Problem solving: JDI · 3C · A3 · Kaizen · DMAIC · SMED","اختار الطريقة بشجرة القرار بتاعة Servier: روح الـGemba، ولو فيه أثر EHS أو GMP اتبع الـEvent أو الـDRF. بعد كده حسب التعقيد: JDI للبسيطة، 3C للمتوسطة، A3 للمعقدة، ولو المشكلة ما اختفتش اطلع للمستوى اللي بعده لحد DMAIC. كل تحليل ليه مدة معيارية وميعاد قفل ومراحل، وما يتقفلش غير لما الفعالية تتأكد.":"Choose the method with the Servier decision tree: go to the Gemba, and if there is an EHS or GMP impact follow the Event or DRF process. Then by complexity: JDI for simple, 3C for medium, A3 for complex, and if the problem does not go away move up a level up to DMAIC. Every analysis has a standard duration, a due date and stages, and closes only when effectiveness is confirmed.","حلل المشكلة (JDI / 3C / A3)":"Analyse the problem (JDI / 3C / A3)","اتكلم بمايك الكيبورد، وبعدين دوس خلصت":"Talk with the keyboard mic, then tap Done",
 /* header / nav / tabs */
 "شغلي":"My Work Log","اقتراحاتي":"My suggestions","شغل زيادة":"Extra work","أرقام وتوفير":"Numbers and savings","عطل واتصلح":"Fault fixed","صندوق الاقتراحات":"Suggestion box","تسجيل":"Log","سجلي":"My log","تحليل":"Analysis","ملخص":"Summary","إعدادات":"Settings",
 "شغلي | My Work Log":"My Work Log","أهلاً بيك":"Welcome","سجّل شغلك بصوتك. كل حاجة محفوظة على موبايلك إنت بس.":"Log your work by voice. Everything stays on your phone only.",
@@ -140,32 +141,45 @@ function T(s){
   for(const [re,fn] of P){if(!fn)continue;const m=re.exec(c);if(m)return lead+fn(m)+trail}
   return s;
 }
-/* ---- French: English -> French dictionary (i18n_fr.js) ---- */
-const FRD=window.I18N_FR||{};
+/* ---- dictionary languages: English -> French / Spanish / Russian / Brazilian Portuguese ---- */
+const SUP={fr:{"Saved 5000 EGP by repairing it locally instead of buying":"J'ai économisé 5000 EGP en réparant sur place au lieu d'acheter","Helped production install the Bohle blender, outside my duties":"J'ai aidé la production à installer le mélangeur Bohle, hors de mes tâches","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Hier j'ai réparé une panne sur la Fette 55 ; elle était arrêtée 3 heures","Used a new belt and a bearing on the compressor":"J'ai utilisé une courroie neuve et un roulement sur le compresseur","Need a spare heater code 4471 for blister line 5":"Besoin d'une résistance de rechange code 4471 pour la blistéreuse ligne 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"J'ai sorti 2 roulements 6205 du magasin pour la M92 ligne 3","Did a product changeover on Fette 3 and finished it in two hours":"J'ai fait un changement de produit sur la Fette 3, terminé en deux heures","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Réussite : la Fette 3 a tourné à pleine vitesse sans rejet pendant un mois","Home":"Accueil","A new app update is ready":"Une mise à jour de l'app est prête","Update now":"Mettre à jour"},
+ es:{"Saved 5000 EGP by repairing it locally instead of buying":"Ahorré 5000 EGP reparándolo localmente en vez de comprar","Helped production install the Bohle blender, outside my duties":"Ayudé a producción a instalar el mezclador Bohle, fuera de mis tareas","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Ayer reparé una avería en la Fette 55; estuvo parada 3 horas","Used a new belt and a bearing on the compressor":"Usé una correa nueva y un rodamiento en el compresor","Need a spare heater code 4471 for blister line 5":"Necesito un calentador de repuesto código 4471 para la blistera línea 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"Saqué del almacén 2 rodamientos 6205 para la M92 línea 3","Did a product changeover on Fette 3 and finished it in two hours":"Hice un cambio de producto en la Fette 3 y lo terminé en dos horas","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Logro: la Fette 3 funcionó a máxima velocidad sin rechazos durante un mes","Home":"Inicio","A new app update is ready":"Hay una nueva actualización de la app","Update now":"Actualizar ahora"},
+ ru:{"Saved 5000 EGP by repairing it locally instead of buying":"Сэкономил 5000 EGP, отремонтировав на месте вместо покупки","Helped production install the Bohle blender, outside my duties":"Помог производству установить смеситель Bohle, это не мои обязанности","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Вчера устранил поломку на Fette 55; она простояла 3 часа","Used a new belt and a bearing on the compressor":"Поставил новый ремень и подшипник на компрессор","Need a spare heater code 4471 for blister line 5":"Нужен запасной нагреватель код 4471 для блистерной линии 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"Выдал со склада 2 подшипника 6205 для M92 линия 3","Did a product changeover on Fette 3 and finished it in two hours":"Сделал переналадку на Fette 3 и закончил за два часа","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Достижение: Fette 3 месяц работала на максимальной скорости без брака","Home":"Главная","A new app update is ready":"Доступно обновление приложения","Update now":"Обновить"},
+ pt:{"Saved 5000 EGP by repairing it locally instead of buying":"Economizei 5000 EGP consertando localmente em vez de comprar","Helped production install the Bohle blender, outside my duties":"Ajudei a produção a instalar o misturador Bohle, fora das minhas tarefas","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Ontem consertei uma quebra na Fette 55; ficou parada 3 horas","Used a new belt and a bearing on the compressor":"Usei uma correia nova e um rolamento no compressor","Need a spare heater code 4471 for blister line 5":"Preciso de um aquecedor de reposição código 4471 para a blistadeira linha 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"Retirei do almoxarifado 2 rolamentos 6205 para a M92 linha 3","Did a product changeover on Fette 3 and finished it in two hours":"Fiz uma troca de produto na Fette 3 e terminei em duas horas","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Conquista: a Fette 3 rodou na velocidade máxima sem rejeitos por um mês","Home":"Início","A new app update is ready":"Há uma nova atualização do app","Update now":"Atualizar agora"}};
+const DICTS={fr:Object.assign({},SUP.fr,window.I18N_FR||{}),es:Object.assign({},window.I18N_ES||{},SUP.es),ru:Object.assign({},window.I18N_RU||{},SUP.ru),pt:Object.assign({},window.I18N_PT||{},SUP.pt)};
+const isDictL=l=>Object.prototype.hasOwnProperty.call(DICTS,l);
+let FRD=DICTS.fr,DL="fr";
+/* phrases used by the patterns below, per dictionary language */
+const W={
+ fr:{nf:". Introuvable : ",step:(a,b)=>"Étape "+a+" sur "+b+" : ",ent:n=>n+(n==="1"?" saisie":" saisies"),last:"Dernier envoi : ",notyet:"pas encore",added:(n,m)=>n+" saisies ajoutées"+(m?" et "+m+" analyses":""),sel:x=>"Type choisi : "+x+". Il s'appliquera à votre saisie",edit:"Modifier ",sug:" · suggéré : ",sug2:" (suggéré)",sw:"Passer en ",logA:(x,y)=>"Enregistré. Analyser « "+x+" » ? "+y,logK:x=>"Enregistré. Documenter « "+x+" » en Kaizen ?",why:"Pourquoi ",colon:" : "},
+ es:{nf:". No encontrado: ",step:(a,b)=>"Paso "+a+" de "+b+": ",ent:n=>n+(n==="1"?" registro":" registros"),last:"Último envío: ",notyet:"todavía no",added:(n,m)=>n+" registros añadidos"+(m?" y "+m+" análisis":""),sel:x=>"Tipo elegido: "+x+". Se aplicará a lo que registre",edit:"Editar ",sug:" · sugerido: ",sug2:" (sugerido)",sw:"Cambiar a ",logA:(x,y)=>"Registrado. ¿Analizar «"+x+"»? "+y,logK:x=>"Registrado. ¿Documentar «"+x+"» como Kaizen?",why:"¿Por qué? ",colon:": "},
+ ru:{nf:". Не найдено: ",step:(a,b)=>"Шаг "+a+" из "+b+": ",ent:n=>n+" зап.",last:"Последняя отправка: ",notyet:"ещё нет",added:(n,m)=>"Добавлено записей: "+n+(m?", анализов: "+m:""),sel:x=>"Выбран тип: "+x+". Он применится к записи",edit:"Изменить ",sug:" · рекомендуется: ",sug2:" (рекомендуется)",sw:"Перейти на ",logA:(x,y)=>"Сохранено. Анализировать «"+x+"»? "+y,logK:x=>"Сохранено. Оформить «"+x+"» как Kaizen?",why:"Почему ",colon:": "},
+ pt:{nf:". Não encontrado: ",step:(a,b)=>"Etapa "+a+" de "+b+": ",ent:n=>n+(n==="1"?" registro":" registros"),last:"Último envio: ",notyet:"ainda não",added:(n,m)=>n+" registros adicionados"+(m?" e "+m+" análises":""),sel:x=>"Tipo escolhido: "+x+". Vale para o que você registrar",edit:"Editar ",sug:" · sugerido: ",sug2:" (sugerido)",sw:"Mudar para ",logA:(x,y)=>"Registrado. Analisar «"+x+"»? "+y,logK:x=>"Registrado. Documentar «"+x+"» como Kaizen?",why:"Por que ",colon:": "}};
+const w=()=>W[DL]||W.fr;
 const FP=[
- [/^(.*)\. Not found: (.*)$/,m=>F(m[1])+". Introuvable : "+m[2].split(", ").map(x=>F(x)).join(", ")],
- [/^Step (\d+) of (\d+): (.*)$/,m=>"Étape "+m[1]+" sur "+m[2]+" : "+F(m[3])],
- [/^(\d+) entr(?:y|ies)\. Last sent: (.*)$/,m=>m[1]+(m[1]==="1"?" saisie":" saisies")+". Dernier envoi : "+(m[2]==="not yet"?"pas encore":m[2])],
- [/^(\d+) entries$/,m=>m[1]+" saisies"],
- [/^Added (\d+) entries(?: and (\d+) analyses)?$/,m=>m[1]+" saisies ajoutées"+(m[2]?" et "+m[2]+" analyses":"")],
- [/^Selected type: (.*)\. It will apply to what you log$/,m=>"Type choisi : "+F(m[1])+". Il s'appliquera à votre saisie"],
- [/^Edit (ACH-[\d-]+)$/,m=>"Modifier "+m[1]],
+ [/^(.*)\. Not found: (.*)$/,m=>F(m[1])+w().nf+m[2].split(", ").map(x=>F(x)).join(", ")],
+ [/^Step (\d+) of (\d+): (.*)$/,m=>w().step(m[1],m[2])+F(m[3])],
+ [/^(\d+) entr(?:y|ies)\. Last sent: (.*)$/,m=>w().ent(m[1])+". "+w().last+(m[2]==="not yet"?w().notyet:m[2])],
+ [/^(\d+) entries$/,m=>w().ent(m[1])],
+ [/^Added (\d+) entries(?: and (\d+) analyses)?$/,m=>w().added(m[1],m[2])],
+ [/^Selected type: (.*)\. It will apply to what you log$/,m=>w().sel(F(m[1]))],
+ [/^Edit (ACH-[\d-]+)$/,m=>w().edit+m[1]],
  [/^(JDI|3C|A3|Kaizen|DMAIC|SMED) \| (.*)$/,m=>m[1]+" | "+F(m[2])],
- [/^(JDI|3C|A3|Kaizen|DMAIC|SMED) · suggested: (JDI|3C|A3|Kaizen|DMAIC|SMED)$/,m=>m[1]+" · suggéré : "+m[2]],
- [/^(3C|A3|Kaizen)( \(suggested\))$/,m=>m[1]+" (suggéré)"],
- [/^Switch to (.*)$/,m=>"Passer en "+m[1]],
- [/^Logged\. Analyse "(.*)"\? (.*)$/,m=>"Enregistré. Analyser « "+m[1]+" » ? "+F(m[2])],
- [/^Logged\. Document "(.*)" as a Kaizen\?$/,m=>"Enregistré. Documenter « "+m[1]+" » en Kaizen ?"],
+ [/^(JDI|3C|A3|Kaizen|DMAIC|SMED) · suggested: (JDI|3C|A3|Kaizen|DMAIC|SMED)$/,m=>m[1]+w().sug+m[2]],
+ [/^(3C|A3|Kaizen)( \(suggested\))$/,m=>m[1]+w().sug2],
+ [/^Switch to (.*)$/,m=>w().sw+m[1]],
+ [/^Logged\. Analyse "(.*)"\? (.*)$/,m=>w().logA(m[1],F(m[2]))],
+ [/^Logged\. Document "(.*)" as a Kaizen\?$/,m=>w().logK(m[1])],
  [/^([\d.,]+) (?:h|hours)$/,m=>m[1]+" h"],
- [/^Why (\d+)\??$/,m=>"Pourquoi "+m[1]+(/\?$/.test(m[0])?" ?":"")],
+ [/^Why (\d+)\??$/,m=>w().why+m[1]+(/\?$/.test(m[0])&&DL!=="es"?" ?":"")],
  [/^(.*) \(([^()]+)\)$/,m=>{const a=F(m[1]),b=F(m[2]);return a!==m[1]||b!==m[2]?a+" ("+b+")":null}],
  [/^(.*) · (.*)$/,m=>{const a=F(m[1]),b=F(m[2]);return a!==m[1]||b!==m[2]?a+" · "+b:null}],
- [/^([^:]{2,40}): (.+)$/,m=>{const a=FRD[m[1]+":"]||FRD[m[1]],b=F(m[2]);return a?a.replace(/\s*:?\s*$/,"")+" : "+b:null}]
+ [/^([^:]{2,40}): (.+)$/,m=>{const a=FRD[m[1]+":"]||FRD[m[1]],b=F(m[2]);return a?a.replace(/\s*:?\s*$/,"")+w().colon+b:null}]
 ];
 let FORCE=false;
 function F(s,force){
-  if(force&&!FORCE){FORCE=true;try{return F(s)}finally{FORCE=false}}
-  if(s==null||(LANG!=="fr"&&!FORCE)||typeof s!=="string")return s;
+  if(force&&!FORCE)return to("fr",s);
+  if(s==null||(!isDictL(LANG)&&!FORCE)||typeof s!=="string")return s;
   const lead=/^\s*/.exec(s)[0],trail=/\s*$/.exec(s)[0],c=s.trim();if(!c)return s;
   if(Object.prototype.hasOwnProperty.call(FRD,c))return lead+FRD[c]+trail;
   if(Object.prototype.hasOwnProperty.call(FRD,s))return FRD[s];
@@ -173,7 +187,9 @@ function F(s,force){
   for(const [re,fn] of FP){const m=re.exec(c);if(m){const r=fn(m);if(r!=null)return lead+r+trail}}
   return s;
 }
-const X=s=>LANG==="fr"?F(T(s)):T(s);
+/* translate English into a given dictionary language, whatever the UI language is */
+function to(l,s){if(!isDictL(l))return s;const a=FRD,b=DL,c=FORCE;FRD=DICTS[l];DL=l;FORCE=true;try{return F(s)}finally{FRD=a;DL=b;FORCE=c}}
+const X=s=>isDictL(LANG)?F(T(s)):T(s);
 /* ---- DOM translation ---- */
 let EN=false,LANG="ar";const SKIP="TEXTAREA,SCRIPT,STYLE,INPUT";
 const nodeRec=new Map(),attrRec=new Map(); // node -> {orig,out}
@@ -185,14 +201,14 @@ function doText(n){
   if(skipNode(n)){if(NU.test(n.nodeValue)&&!nodeRec.has(n)){const o=X(n.nodeValue);if(o!==n.nodeValue){nodeRec.set(n,{orig:n.nodeValue,out:o});n.nodeValue=o}}return}
   const v=n.nodeValue,r=nodeRec.get(n);
   if(r&&v===r.out)return;
-  if(!isAr(v)&&LANG!=="fr")return;
+  if(!isAr(v)&&!isDictL(LANG))return;
   const o=X(v);if(o!==v){nodeRec.set(n,{orig:v,out:o});n.nodeValue=o}
 }
 function doAttrs(el){
   if(!EN||el.nodeType!==1)return;
   for(const a of["placeholder","title","aria-label"]){
     if(!el.hasAttribute(a))continue;const v=el.getAttribute(a),k=el,key=a;
-    let m=attrRec.get(k);const r=m&&m[key];if(r&&v===r.out)continue;if(!isAr(v)&&LANG!=="fr")continue;
+    let m=attrRec.get(k);const r=m&&m[key];if(r&&v===r.out)continue;if(!isAr(v)&&!isDictL(LANG))continue;
     const o=X(v);if(o!==v){if(!m){m={};attrRec.set(k,m)}m[key]={orig:v,out:o};el.setAttribute(a,o)}
   }
 }
@@ -219,17 +235,20 @@ function restoreAll(){
   for(const [el,m] of attrRec){for(const a in m){if(el.getAttribute(a)===m[a].out)el.setAttribute(a,m[a].orig)}}
   nodeRec.clear();attrRec.clear();busy=false;
 }
-const NEXT={ar:"en",en:"fr",fr:"ar"},BTN={ar:"EN",en:"FR",fr:"عربي"};
+const NEXT={ar:"en",en:"fr",fr:"es",es:"pt",pt:"ru",ru:"ar"},BTN={ar:"EN",en:"FR",fr:"ES",es:"PT",pt:"RU",ru:"عربي"};
+const SPEECH={ar:"ar-EG",en:"en-US",fr:"fr-FR",es:"es-ES",ru:"ru-RU",pt:"pt-BR"};
+function useDict(){FRD=DICTS[LANG]||DICTS.fr;DL=isDictL(LANG)?LANG:"fr"}
 function apply(){
-  document.documentElement.lang=LANG;document.documentElement.dir=EN?"ltr":"rtl";
+  document.documentElement.lang=LANG==="pt"?"pt-BR":LANG;document.documentElement.dir=EN?"ltr":"rtl";
   const b=document.getElementById("langBtn");if(b)b.textContent=BTN[LANG];
   document.querySelectorAll("[data-lang-set]").forEach(x=>x.classList.toggle("on",x.dataset.langSet===LANG));
 }
 function rerender(){try{if(typeof renderChips==="function")renderChips();if(typeof renderAll==="function")renderAll();if(window.renderAnalyses)renderAnalyses();if(window.renderSugg)renderSugg()}catch(e){console.error(e)}}
 function setLang(l){
   if(!NEXT[l])l="ar";if(l===LANG&&document.documentElement.lang===l){apply();return}
-  restoreAll();LANG=l;EN=l!=="ar";
+  restoreAll();LANG=l;EN=l!=="ar";useDict();
   try{localStorage.setItem(KEY,l)}catch(e){}
+  const sp=document.getElementById("lang");if(sp&&SPEECH[l]){sp.value=SPEECH[l];sp.dispatchEvent(new Event("change",{bubbles:true}))} /* voice notes follow the app language */
   apply();rerender();if(EN)walk(document.body);
 }
 function init(){
@@ -237,9 +256,10 @@ function init(){
   mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
   document.querySelectorAll("[data-lang-toggle]").forEach(b=>b.onclick=()=>setLang(NEXT[LANG]));
   document.querySelectorAll("[data-lang-set]").forEach(b=>b.onclick=()=>setLang(b.dataset.langSet));
-  LANG=l;EN=l!=="ar";apply();
+  LANG=l;EN=l!=="ar";useDict();apply();
+  const sp=document.getElementById("lang");if(sp&&SPEECH[l])sp.value=SPEECH[l];
   if(EN){rerender();walk(document.body)}
 }
-window.I18N={tr:s=>EN?X(s):s,isEN:()=>EN,isFR:()=>LANG==="fr",lang:()=>LANG,fr:F,frForce:s=>F(s,true),setLang,init};
+window.I18N={tr:s=>EN?X(s):s,isEN:()=>EN,isFR:()=>LANG==="fr",isDict:()=>isDictL(LANG),lang:()=>LANG,fr:F,frForce:s=>to("fr",s),to,setLang,init,langs:["ar","en","fr","es","pt","ru"]};
 init();
 })();

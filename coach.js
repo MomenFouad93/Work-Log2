@@ -4,12 +4,13 @@
    Knowledge base: kb.js (engineering + OpEx). Globals used from index.html: S, $, $$, esc, today, toast, machines, AI, whisper, isEN */
 
 /* ---------- helpers ---------- */
-const FR=()=>!!(window.I18N&&I18N.isFR&&I18N.isFR()),fr=s=>window.I18N&&I18N.fr?I18N.fr(s):s
-const L=o=>o?(isEN()?(FR()?(o.fr||fr(o.en||"")||o.ar):(o.en||o.ar||"")):(o.ar||o.en||"")):"";
-const T2=(ar,en)=>isEN()?(FR()?fr(en):en):ar;
-let SLANG="en";const SL=o=>o?(SLANG==="ar"?(o.ar||o.en||""):SLANG==="fr"?(o.fr||frF(o.en||"")||o.ar||""):(o.en||o.ar||"")):"";const ST=(ar,en)=>SLANG==="ar"?ar:SLANG==="fr"?frF(en):en;
+const FR=()=>!!(window.I18N&&I18N.isFR&&I18N.isFR()),DLx=()=>!!(window.I18N&&I18N.isDict&&I18N.isDict()),fr=s=>window.I18N&&I18N.fr?I18N.fr(s):s
+const L=o=>o?(isEN()?(FR()?(o.fr||fr(o.en||"")||o.ar):DLx()?(fr(o.en||"")||o.ar):(o.en||o.ar||"")):(o.ar||o.en||"")):"";
+const T2=(ar,en)=>isEN()?(DLx()?fr(en):en):ar;
+let SLANG="en";const toL=(l,s)=>window.I18N&&I18N.to?I18N.to(l,s):s;
+const SL=o=>o?(SLANG==="ar"?(o.ar||o.en||""):SLANG==="fr"?(o.fr||frF(o.en||"")||o.ar||""):SLANG==="en"?(o.en||o.ar||""):(toL(SLANG,o.en||"")||o.ar||"")):"";const ST=(ar,en)=>SLANG==="ar"?ar:SLANG==="en"?en:SLANG==="fr"?frF(en):toL(SLANG,en);
 const frF=s=>window.I18N&&I18N.frForce?I18N.frForce(s):s;
-const uiLang=()=>FR()?"fr":isEN()?"en":"ar";
+const uiLang=()=>{try{return window.I18N&&I18N.lang?I18N.lang():"ar"}catch(e){return "ar"}};
 const num=v=>{const n=parseFloat(String(v==null?"":v).replace(/,/g,""));return isFinite(n)?n:null};
 const fmtN=n=>n==null?"":(Math.round(n*100)/100).toLocaleString("en-US");
 const addDays=(d,n)=>{const x=new Date((d||today())+"T00:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
@@ -346,7 +347,7 @@ function coachHtml(AD){
   <div class="cbox"><div class="ch">${T2("5. الحلول","5. Actions")}</div>${pool.cont.length?`<div class="sub2">${T2("احتواء (مؤقت)","Containment (temporary)")}</div>${pool.cont.map(cmRow).join("")}`:""}${pool.perm.length?`<div class="sub2">${T2("حل دائم (الأقوى الأول)","Permanent (strongest first)")}</div>${pool.perm.map(cmRow).join("")}`:""}
   ${(z.cm||[]).map((t,i)=>`<div class="ck"><span dir="auto">${esc(t)}</span> <button type="button" class="lnk" data-cmdel="${i}">${T2("مسح","Remove")}</button></div>`).join("")}<div class="addc"><div class="mf"><input id="cmNew" dir="auto" placeholder="${esc(T2("حل تاني (اكتب أو اتكلم)","Another action (type or speak)"))}"></div><button type="button" class="btn ghost" id="cmAdd">${T2("إضافة","Add")}</button></div>
   ${pool.kp.length?`<div class="sub2">${T2("مؤشرات المتابعة","KPIs to follow")}</div>${pool.kp.map(kRow).join("")}`:""}</div>
-  <div class="cbox"><div class="ch">${T2("6. لغة النموذج","6. Sheet language")}</div><div class="chips"><button type="button" data-sl="en" class="${SLANG==="en"?"on":""}">English</button><button type="button" data-sl="ar" class="${SLANG==="ar"?"on":""}">عربي</button><button type="button" data-sl="fr" class="${SLANG==="fr"?"on":""}">Français</button></div></div>
+  <div class="cbox"><div class="ch">${T2("6. لغة النموذج","6. Sheet language")}</div><div class="chips"><button type="button" data-sl="en" class="${SLANG==="en"?"on":""}">English</button><button type="button" data-sl="ar" class="${SLANG==="ar"?"on":""}">عربي</button><button type="button" data-sl="fr" class="${SLANG==="fr"?"on":""}">Français</button><button type="button" data-sl="es" class="${SLANG==="es"?"on":""}">Español</button><button type="button" data-sl="pt" class="${SLANG==="pt"?"on":""}">Português</button><button type="button" data-sl="ru" class="${SLANG==="ru"?"on":""}">Русский</button></div></div>
   <div class="cbox"><div class="ch">${T2("خبير الذكاء الاصطناعي","AI expert")}</div>${ai}</div>
   <div class="muted" style="margin-top:6px">${T2("زرار \"ارسم النموذج وكمّل\" تحت بيملا الخانات الفاضية بس. لو عايز يكتب فوق اللي موجود: ","\"Build sheet and continue\" below fills empty fields only. To overwrite existing text: ")}<button type="button" class="lnk" id="czRebuild">${T2("أعد الكتابة","Rewrite all")}</button></div>`;
 }

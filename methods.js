@@ -5,7 +5,7 @@
    EHS/GMP issues go to the event / DRF process first; Kaizen event; CI cards) and common
    Lean Six Sigma practice for durations. Durations are defaults; the site can change them in Settings. */
 const FR=()=>!!(window.I18N&&I18N.isFR());
-const T2=(ar,en,fr)=>isEN()?(FR()?(fr||I18N.fr(en)):en):ar;
+const T2=(ar,en,fr)=>isEN()?(FR()?(fr||I18N.fr(en)):(window.I18N&&I18N.isDict())?I18N.fr(en):en):ar;
 const DEF={JDI:2,"3C":14,A3:60,KZQ:5,KZE:56,KZS:30,DMAIC:120,SMED:90};
 const ORDER=["JDI","3C","A3","KZQ","KZE","KZS","DMAIC","SMED"];
 const NAME={JDI:["JDI (اعملها دلوقتي)","JDI (Just Do It)","JDI (Just Do It)"],"3C":["3C","3C","3C"],A3:["A3","A3","A3"],KZQ:["Quick Kaizen","Quick Kaizen","Kaizen rapide"],KZE:["Kaizen event","Kaizen event","Chantier Kaizen"],KZS:["Standard Kaizen","Standard Kaizen","Kaizen standard"],DMAIC:["DMAIC (Six Sigma)","DMAIC (Six Sigma)","DMAIC (Six Sigma)"],SMED:["SMED (تغيير سريع)","SMED (quick changeover)","SMED (changement rapide)"]};
@@ -67,7 +67,7 @@ const INFO={
 const stdOfType=t=>t==="Kaizen"?`${days("KZQ")}/${days("KZE")}`:String(days(t));
 function typeCard(t,sug){const i=INFO[t];return `<button class="btn ${sug?"main":"ghost"} block" data-t="${t}" style="border-inline-start:6px solid ${i[3]}">${t}${sug?L(" (مقترح)"," (suggested)"," (suggéré)"):""} <small style="opacity:.8">· ${L("المعيار","Standard","Standard")} ${stdOfType(t)} ${L("يوم","days","jours")}</small></button><div class="muted" style="margin:4px 0 10px">${esc(L(i[0],i[1],i[2]))}</div>`}
 function treeHtml(){
-  return `<details class="guide" open><summary>${L("شجرة القرار: اختار الطريقة الصح","Decision tree: select the right method","Arbre de décision : choisir la bonne méthode")}</summary><div class="dtree">
+  return `<details class="guide"><summary>${L("شجرة القرار: اختار الطريقة الصح","Decision tree: select the right method","Arbre de décision : choisir la bonne méthode")}</summary><div class="dtree">
   <div class="dt s">1. ${L("روح الـGemba الأول وشوف بنفسك","Go to the Gemba first and see for yourself","Allez d'abord au Gemba et voyez par vous-même")}</div>
   <div class="dt q">2. ${L("المشكلة ليها أثر EHS أو GMP؟","Does the issue have an EHS or GMP impact?","Le problème a-t-il un impact EHS ou GMP ?")}</div>
   <div class="dt y"><b>${L("أيوه","Yes","Oui")}:</b> HSE: ${L("بلّغ عن طريق Report Event process لتقييم الخطر واتبع تعليمات EHS.","report it through the Event process for risk evaluation and follow EHS guidance.","déclarez-le via le processus Événement pour évaluer le risque et suivez les consignes EHS.")} GMP: ${L("افتح DRF واتبع الـQuality process وتعليمات الـQA.","open a DRF and follow the Quality process and QA guidance.","ouvrez une DRF et suivez le processus Qualité et les consignes QA.")} ${L("وتقدر تربط بيهم A3.","You can link an A3 to them.","Vous pouvez y lier un A3.")}</div>
@@ -92,6 +92,69 @@ function bindEditor(){
     S.anStd=o;save();editor();if(window.renderAnalyses)renderAnalyses();toast(T2("اتحفظت المدد","Durations saved","Durées enregistrées"))};
   rs.onclick=()=>{delete S.anStd;save();editor();if(window.renderAnalyses)renderAnalyses();toast(T2("رجعت للافتراضي","Back to defaults","Valeurs par défaut rétablies"))};
 }
-window.METH={DEF,days,keyOf,plan,banner,badge,treeHtml,typeCard,INFO,NEXT,addDays,todayIso};
+/* ---------- 6D: the six performance dimensions (Safety, Quality, Delivery, Cost, Engagement, CSR) ---------- */
+const D6=["S","Q","D","C","E","R"],D6C={S:"#F55B41",Q:"#323C8E",D:"#FDC300",C:"#91C361",E:"#9B7DCD",R:"#47BFD9"};
+const D6N={S:["السلامة","Safety","Sécurité"],Q:["الجودة","Quality","Qualité"],D:["التسليم","Delivery","Livraison"],C:["التكلفة","Cost","Coût"],E:["الأفراد","Engagement","Engagement"],R:["CSR","CSR","RSE"]};
+const CAT6={"Safety":"S","GMP / Quality":"Q","Breakdown Fixed":"D","Changeover":"D","Project / Installation":"D","Cost Saving":"C","Spare Parts Used":"C","Spare Parts Needed":"C","Warehouse Issue":"C","Training & Knowledge":"E","Achievement":"E","Beyond Scope":"E","Kaizen / Improvement":"E","Energy & Utilities":"R"};
+const IMP6={S:"S",Q:"Q",D:"D",C:"C",CSR:"R",E:"R"};
+const d6name=k=>L(D6N[k][0],D6N[k][1],D6N[k][2]);
+function dims(a){const s=new Set((a.d6||[]).filter(k=>D6C[k]));const d=a.data||{},imp=(d.a3&&d.a3.impact)||(d.kz&&d.kz.impact)||[];
+  imp.forEach(x=>{if(IMP6[x])s.add(IMP6[x])});if(!s.size&&CAT6[a.cat])s.add(CAT6[a.cat]);if(!s.size&&a.type==="SMED")s.add("D");return [...s]}
+const d6dots=a=>dims(a).map(k=>`<i class="d6dot" style="background:${D6C[k]}" title="${esc(d6name(k))}"></i>`).join("");
+
+/* ---------- Problem assessment: size the problem before choosing the method ----------
+   Criteria used in Lean Six Sigma method selection: is the cause known, is the solution known,
+   recurrence, impact, people needed, depth of data analysis, time to fix; plus the Servier gates
+   (6D gap, EHS / GMP first). Score 0-21: JDI 0-4, 3C 5-9, A3 10-15, DMAIC 16-21. */
+const AQ=[
+ {id:"kind",g:1,q:["إيه نوع الموضوع؟","What is it?","De quoi s'agit-il ?"],o:[["problem","مشكلة: فيه فجوة عن المعيار","A problem: a gap against the standard","Un problème : un écart au standard"],["improve","فكرة تحسين من غير مشكلة","An improvement idea, no problem","Une idée d'amélioration, sans problème"],["changeover","تغيير المنتج أو الفورمات واخد وقت طويل","A changeover takes too long","Un changement de format trop long"]]},
+ {id:"d6",g:1,multi:1,q:["الفجوة في أنهي بُعد من الـ6D؟","Which 6D dimension has the gap?","Quelle dimension 6D présente l'écart ?"]},
+ {id:"gate",g:1,q:["فيه أثر EHS أو GMP؟","Any EHS or GMP impact?","Un impact EHS ou GMP ?"],o:[["none","لأ","No","Non"],["ehs","سلامة أو بيئة (EHS)","Safety or environment (EHS)","Sécurité ou environnement (EHS)"],["gmp","GMP: أثر على المنتج أو الجودة","GMP: product or quality impact","GMP : impact produit ou qualité"]]},
+ {id:"cause",q:["السبب الجذري معروف؟","Is the root cause known?","La cause racine est-elle connue ?"],o:[[0,"معروف ومتأكد منه","Known and confirmed","Connue et confirmée"],[1,"عندنا شك قوي","Strongly suspected","Fortement soupçonnée"],[2,"فيه كذا احتمال","Several possible causes","Plusieurs causes possibles"],[3,"مش معروف","Unknown","Inconnue"]]},
+ {id:"sol",q:["الحل معروف؟","Is the solution known?","La solution est-elle connue ?"],o:[[0,"معروف وبسيط","Known and simple","Connue et simple"],[1,"معروف ومحتاج شغل","Known, needs some work","Connue, demande du travail"],[2,"فيه اختيارات محتاجة مقارنة","Options to compare","Options à comparer"],[3,"مش معروف","Unknown","Inconnue"]]},
+ {id:"rep",q:["بتحصل قد إيه؟","How often does it happen?","À quelle fréquence ?"],o:[[0,"أول مرة","First time","Première fois"],[1,"2-3 مرات","2-3 times","2-3 fois"],[2,"كتير (كل شهر)","Often (monthly)","Souvent (chaque mois)"],[3,"مزمنة (كل أسبوع أو أكتر)","Chronic (weekly or more)","Chronique (chaque semaine ou plus)"]]},
+ {id:"size",q:["الأثر قد إيه؟","How big is the impact?","Quelle est l'ampleur de l'impact ?"],o:[[0,"صغير (أقل من ساعة وقوف)","Small (under 1 h stop)","Faible (moins d'1 h d'arrêt)"],[1,"1-4 ساعات أو كام باتش","1-4 h stop or a few batches","1-4 h d'arrêt ou quelques lots"],[2,"4-24 ساعة أو تكلفة كبيرة","4-24 h stop or a large cost","4-24 h d'arrêt ou un coût élevé"],[3,"أكتر من يوم، أو خطر على العميل أو الـcompliance","Over a day, or customer / compliance risk","Plus d'un jour, ou risque client / conformité"]]},
+ {id:"team",q:["مين محتاجين عشان تتحل؟","Who is needed to solve it?","Qui faut-il pour la résoudre ?"],o:[[0,"أنا لوحدي","Me alone","Moi seul"],[1,"فريقي","My team","Mon équipe"],[2,"قسمين","Two departments","Deux services"],[3,"كذا قسم و Sponsor","Several departments and a sponsor","Plusieurs services et un sponsor"]]},
+ {id:"data",q:["محتاجة بيانات وتحليل قد إيه؟","How much data and analysis?","Combien de données et d'analyse ?"],o:[[0,"ولا حاجة، باينة","None, it is visible","Aucune, c'est visible"],[1,"فحص بسيط","Simple checks","Contrôles simples"],[2,"قياسات وترند","Measurements and trends","Mesures et tendances"],[3,"تحليل إحصائي للتباين","Statistical analysis of variation","Analyse statistique de la variabilité"]]},
+ {id:"prev",q:["اتعمل لها تحليل قبل كده ورجعت؟","Was it analysed before and came back?","A-t-il déjà été analysé et est revenu ?"],o:[["no","لأ","No","Non"],["jdi","JDI ورجعت","A JDI, it came back","Un JDI, il est revenu"],["3c","3C ورجعت","A 3C, it came back","Un 3C, il est revenu"],["a3","A3 ورجعت","An A3, it came back","Un A3, il est revenu"]]},
+ {id:"time",q:["هتاخد وقت قد إيه عشان تتحل؟","How long will the fix take?","Combien de temps pour la résoudre ?"],o:[[0,"النهارده","Today","Aujourd'hui"],[1,"خلال أسبوع","Within a week","Sous une semaine"],[2,"كام أسبوع","A few weeks","Quelques semaines"],[3,"شهور","Months","Plusieurs mois"]]}];
+const SC=["cause","sol","rep","size","team","data","time"];
+function assess(a){
+  if(!a||!a.kind)return null;const v=k=>a[k]==null||a[k]===""?null:+a[k],why=[];
+  if(a.kind==="changeover")return{m:"SMED",why:[L("وقت التغيير بيتقاس من آخر عبوة سليمة لأول عبوة سليمة بالسرعة الكاملة، والـSMED بيقلله.","Changeover time runs from the last good unit to the first good unit at full speed; SMED cuts it.","Le changement se mesure de la dernière à la première bonne unité à pleine cadence ; le SMED le réduit.")]};
+  if(a.kind==="improve"){const big=(v("team")||0)>=2;return{m:"Kaizen",kz:big?"event":"quick",why:[big?L("محتاجة فريق من كذا قسم: Kaizen event (ورشة 3-5 أيام).","Needs a cross-functional team: Kaizen event (3-5 day workshop).","Demande une équipe transverse : chantier Kaizen (atelier de 3-5 jours)."):L("فكرة صغيرة: Quick Kaizen، أو كارت CI في صندوق الاقتراحات.","A small idea: Quick Kaizen, or a CI card in the suggestion box.","Petite idée : Kaizen rapide, ou carte CI dans la boîte à idées.")]}}
+  const n=SC.filter(k=>v(k)!=null).length;if(n<SC.length||!a.gate)return{need:1,n};
+  const s=SC.reduce((t,k)=>t+(v(k)||0),0),c=v("cause"),so=v("sol"),gate=a.gate&&a.gate!=="none";let m;
+  const rp=v("rep");
+  if(c<=1&&so<=1&&v("size")<=1&&v("team")<=1&&v("data")<=1&&v("time")<=1&&!gate&&(rp===0||(rp===1&&c===0))){m="JDI";why.push(L("السبب والحل معروفين والأثر صغير: اعملها دلوقتي.","Cause and solution known, small impact: just do it.","Cause et solution connues, impact faible : faites-le maintenant."))}
+  else if(c>=2&&(s>=16||v("data")===3)){m="DMAIC";why.push(L("السبب مش معروف ومحتاج تحليل بيانات وإحصاء: مشروع Six Sigma.","Unknown cause needing data and statistics: a Six Sigma project.","Cause inconnue demandant données et statistiques : un projet Six Sigma."))}
+  else if(s>=10||(rp>=2&&c>=2)||v("team")>=2||(c<=1&&so>=2)){m="A3";why.push(c<=1&&so>=2&&s<10?L("السبب معروف بس الحل محتاج تصميم ومقارنة: A3.","The cause is known but the solution needs design and comparison: A3.","La cause est connue mais la solution doit être conçue et comparée : A3."):L("مشكلة معقدة أو متكررة أو محتاجة أكتر من قسم.","Complex, recurring or cross-functional problem.","Problème complexe, récurrent ou transverse."))}
+  else{m="3C";why.push(L("متوسطة: السبب يتلاقى في الـGemba بفريق المنطقة.","Medium: the area team can find the cause at the Gemba.","Moyen : l'équipe de la zone peut trouver la cause au Gemba."))}
+  const R=["JDI","3C","A3","DMAIC"],pv={jdi:1,"3c":2,a3:3}[a.prev];
+  if(pv&&R.indexOf(m)<pv){m=R[pv];why.length=0;why.push(pv===1?L("الـJDI ماوقفش المشكلة ورجعت: اطلع درجة للـ3C.","The JDI did not stop it and it came back: go up to 3C.","Le JDI ne l'a pas arrêté : passez au 3C."):pv===2?L("الـ3C ماوقفش المشكلة ورجعت: اطلع درجة للـA3.","The 3C did not stop it and it came back: go up to A3.","Le 3C ne l'a pas arrêté : passez à l'A3."):L("الـA3 ماوقفش التكرار: محتاج DMAIC بالبيانات.","The A3 did not stop it: DMAIC with data is needed.","L'A3 ne l'a pas arrêté : un DMAIC avec données est nécessaire."))}
+  if(gate&&(m==="JDI"||m==="3C")){m="A3";why.length=0;why.push(L("فيه أثر EHS أو GMP: على الأقل A3 مربوط بالـEvent أو الـDRF.","EHS or GMP impact: at least an A3 linked to the Event or DRF.","Impact EHS ou GMP : au moins un A3 lié à l'Événement ou à la DRF."))}
+  if(c>=2)why.push(L("السبب الجذري مش متأكد منه.","The root cause is not confirmed.","La cause racine n'est pas confirmée."));
+  if((v("rep")||0)>=2)why.push(L("بتتكرر.","It recurs.","Elle se répète."));
+  if((v("data")||0)>=2)why.push(L("محتاجة قياسات وبيانات.","It needs measurements and data.","Elle demande des mesures et des données."));
+  return{m,s,n,why,gate:a.gate}}
+function assessHtml(a){a=a||{};const r=assess(a);
+  const q=x=>`<div class="asq"><div class="asqt">${esc(L(x.q[0],x.q[1],x.q[2]))}</div><div class="chips">${x.id==="d6"?D6.map(k=>`<button type="button" data-as="d6|${k}" class="${(a.d6||[]).includes(k)?"on":""}" style="border-inline-start:5px solid ${D6C[k]}">${esc(d6name(k))}</button>`).join(""):x.o.map(o=>`<button type="button" data-as="${x.id}|${o[0]}" class="${String(a[x.id])===String(o[0])?"on":""}">${esc(L(o[1],o[2],o[3]))}</button>`).join("")}</div></div>`;
+  const show=AQ.filter(x=>x.g||a.kind==="problem"||(a.kind==="improve"&&x.id==="team"));
+  let res="";
+  if(r&&r.need)res=`<div class="asres muted">${L("جاوب على كل الأسئلة عشان يطلع لك الطريقة المناسبة.","Answer every question to get the recommended method.","Répondez à toutes les questions pour obtenir la méthode recommandée.")+` (${r.n+(a.gate?1:0)}/8)`}</div>`;
+  else if(r){const pos=r.s!=null?Math.min(100,r.s/21*100):null;
+    res=`<div class="asres"><div class="asm"><span>${L("الطريقة المناسبة","Recommended method","Méthode recommandée")}</span><b>${r.m}</b><small>${L("المعيار","Standard","Standard")} ${stdOfType(r.m)} ${L("يوم","days","jours")}</small></div>`
+     +(pos!=null?`<div class="asbar"><div class="asz"><span>JDI</span><span>3C</span><span>A3</span><span>DMAIC</span></div><i style="inset-inline-start:calc(${pos}% - 7px)"></i></div><div class="assc">${L("الدرجة","Score","Score")} ${r.s}/21 · ${r.n}/7 ${L("إجابات","answers","réponses")}</div>`:"")
+     +`<ul class="aswhy">${r.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`
+     +(r.gate==="gmp"?`<div class="hint">${L("GMP: افتح DRF واتبع الـQuality process الأول، وبعدها اربط التحليل.","GMP: open a DRF and follow the Quality process first, then link the analysis.","GMP : ouvrez d'abord une DRF et suivez le processus Qualité, puis liez l'analyse.")}</div>`:r.gate==="ehs"?`<div class="hint">${L("EHS: أمّن المكان وبلّغ عن طريق Report Event process الأول.","EHS: make it safe and report through the Event process first.","EHS : mettez en sécurité et déclarez d'abord via le processus Événement.")}</div>`:"")
+     +`<button type="button" class="btn main block" data-as-go="${r.m}">${L("ابدأ ","Start ","Démarrer ")}${r.m}</button></div>`}
+  return `<details class="guide asbox" open><summary>${L("قيّم المشكلة الأول (تقييم Lean Six Sigma)","Assess the problem first (Lean Six Sigma sizing)","Évaluez d'abord le problème (dimensionnement Lean Six Sigma)")}</summary><div class="muted" style="margin:6px 0">${L("أسئلة قصيرة بتوزن المشكلة: السبب، الحل، التكرار، الأثر، الفريق، البيانات، والوقت. وبعدين بتقولك تبدأ بأنهي طريقة وليه.","Short questions weigh the problem: cause, solution, recurrence, impact, team, data and time. Then it tells you which method to start with, and why.","De courtes questions pèsent le problème : cause, solution, récurrence, impact, équipe, données et délai. Puis elles indiquent la méthode et pourquoi.")}</div>${show.map(q).join("")}${res}</details>`}
+/* answers -> the triage keys the wizard already understands */
+function assessTri(a){const t={};if(!a)return t;if(a.kind)t.tr_kind=a.kind==="improve"?"improve":"problem";
+  const v=k=>a[k]==null||a[k]===""?null:+a[k];if(v("rep")!=null)t.tr_rep=v("rep")===0?"first":v("rep")===1?"r2_3":"r4plus";
+  if(v("size")!=null)t.tr_size=v("size")===0?"small":v("size")===1?"medium":"big";if(a.kind==="improve")t.tr_size=(v("team")||0)>=2?"big":"small";
+  if(v("cause")!=null)t.tr_known=v("cause")===0?"confirmed":v("cause")===1?"suspected":"unknown";
+  if(a.prev&&a.prev!=="no")t.tr_prev=a.prev==="3c"?"c3":a.prev;if(a.gate)t.tr_crit=a.gate==="gmp"?"gmp":a.gate==="ehs"?"safety":"none";if(a.d6&&a.d6.length)t.d6=a.d6.slice();return t}
+window.METH={DEF,days,keyOf,plan,banner,badge,treeHtml,typeCard,INFO,NEXT,addDays,todayIso,D6,D6C,d6name,dims,d6dots,assess,assessHtml,assessTri,CAT6};
 window.anStdEditor=editor;bindEditor();
 })();

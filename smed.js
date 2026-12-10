@@ -9,7 +9,7 @@
    internal; SOP changes go through change control. */
 const FR=()=>!!(window.I18N&&I18N.isFR());
 let SHEET=false; /* the printable sheet is English, like the other analysis sheets */
-const L=(ar,en,fr)=>SHEET?en:isEN()?(FR()?(fr||en):en):ar;
+const L=(ar,en,fr)=>SHEET?en:isEN()?(FR()?(fr||en):(window.I18N&&I18N.isDict())?I18N.fr(en):en):ar;
 const COL={I:"#5B63B7",E:"#2A9FBF",W:"#F55B41"}; /* validated categorical palette (light surface) */
 const TYP={I:["INT داخلي (الماكينة واقفة)","INT Internal (machine stopped)","INT Interne (machine arrêtée)"],E:["EXT خارجي (الماكينة شغالة)","EXT External (machine running)","EXT Externe (machine en marche)"],W:["WST هدر (يتشال)","WST Waste (remove it)","WST Gaspillage (à supprimer)"]};
 const CODE={I:"INT",E:"EXT",W:"WST"};
