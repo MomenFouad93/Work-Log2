@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Team Achievements</title>
+<link rel="icon" href="icon-192.png">
 <style>
 :root{
   --navy:#242269;--coral:#F55B41;--green:#91C361;--blue:#323C8E;--purple:#9B7DCD;--gold:#FDC300;
@@ -134,6 +135,7 @@ aside.drawer dd{margin:0;white-space:pre-wrap}
     <div class="sub" id="srcLabel">Maintenance &amp; Automation, Servier Cairo site</div>
   </div>
   <div class="grow"></div>
+  <a class="btn" id="backApp" href="index.html" hidden style="text-decoration:none">&larr; My Work Log</a>
   <input type="file" id="file" accept=".xlsx" multiple hidden>
   <button class="btn solid" id="loadBtn">Load Excel file</button>
   <button class="btn" id="saveBtn" hidden title="Saves a copy of this page with the current data inside, to email or share">Save updated HTML</button>
@@ -481,6 +483,7 @@ $("#saveBtn").onclick=()=>{
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="Team_Achievement_Viewer.html";a.click();
 };
 $("#logoHead").innerHTML=`<span style="background:#fff;border-radius:6px;padding:2px 6px;display:inline-block">${logoSVG(false,.9)}</span>`;
+if(location.hash==="#mine")document.getElementById("backApp").hidden=false;
 if(location.hash==="#mine"&&!loadMine())setTimeout(()=>alert("No app data found in this browser. Open this page from inside the installed app (same icon you log work with)."),300);
 if(!(location.hash==="#mine"&&loadMine())){try{const s=JSON.parse(document.getElementById("seed").textContent);setData(fromSeed(s),s.source||"",s.sample)}catch(e){setData([],"",true)}}
 </script>

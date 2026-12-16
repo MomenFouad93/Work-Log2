@@ -194,12 +194,13 @@ function bindBody(){
     if(g[k]){if(ks.slice(i+1).split("").some(x=>g[x])){toast(T2("فيه مرحلة بعدها اتوافق عليها. الغيها الأول","A later phase is already approved. Undo it first"));return}g[k]="";anSave();renderStep();return}
     if(i>0&&!g[ks[i-1]]){toast(T2("لازم المرحلة اللي قبلها تتوافق الأول","The previous phase must be approved first"));return}
     const need={D:["problem","goal","scope","ctq","sponsor"],M:["data_plan","msa","baseline"],A:["verified"],I:["pilot","result"],C:["control_plan","owner"]}[k].filter(f=>!String(d[f]||"").trim());
+    const NMA={goal:"الهدف",data_plan:"خطة جمع البيانات",baseline:"الـBaseline",verified:"اتأكدت إزاي بالبيانات",pilot:"التجربة (Pilot)",result:"النتيجة",owner:"صاحب العملية"};
     const NM={problem:"Problem statement",goal:"Goal",scope:"Scope",ctq:"CTQ",sponsor:"Sponsor",data_plan:"Data plan",msa:"MSA",baseline:"Baseline",verified:"Verified by data",pilot:"Pilot",result:"Result",control_plan:"Control plan",owner:"Process owner"};
-    if(need.length){toast(T2("كمّل الأول: ","Fill in first: ")+need.map(f=>NM[f]||f).join(", "));return}
+    if(need.length){toast(T2("كمّل الأول: ","Fill in first: ")+need.map(f=>T2(NMA[f]||NM[f]||f,NM[f]||f)).join(isEN()?", ":"، "));return}
     g[k]=today();anSave();renderStep()});
   const eb=$("#escBtn");if(eb)eb.onclick=()=>{const src=AD;src.closedOn=today();src.esc=METH.NEXT[src.type];anSave();$("#anWiz").classList.remove("show");startAnalysis(METH.NEXT[src.type],src.entryId?S.entries.find(x=>x.id===src.entryId):null,null,src)};
   $$("#anBody [data-fish]").forEach(el=>{el.oninput=()=>{AD.data.a3.fishbone[el.dataset.fish]=el.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,6)}});
-  const sg=$("#anSolSug");if(sg)sg.onclick=()=>{const l=AD.data.a3.ideas.map((x,i)=>[x,i+1]).filter(([x])=>x.text&&x.impact==="H"&&x.effort==="L");AD.data.a3.solution=l.length?"Quick win(s): "+l.map(([x,i])=>i+". "+x.text).join("; "):AD.data.a3.solution;renderStep()};
+  const sg=$("#anSolSug");if(sg)sg.onclick=()=>{const l=AD.data.a3.ideas.map((x,i)=>[x,i+1]).filter(([x])=>x.text&&x.impact==="H"&&x.effort==="L");AD.data.a3.solution=l.length?T2("حلول سريعة: ","Quick win(s): ")+l.map(([x,i])=>i+". "+x.text).join("; "):AD.data.a3.solution;renderStep()};
 }
 const val=p=>esc(getP(AD.data,p)||"");
 function fieldsStep(list){return list.map(([p,l,t,r])=>`<label>${l}</label>`+(t==="ta"?`<textarea data-p="${p}" dir="auto" rows="${r||3}" style="min-height:${(r||3)*26}px">${val(p)}</textarea>`:`<input data-p="${p}" dir="auto" ${t==="date"?'type="date"':""} value="${val(p)}">`)).join("")}
@@ -210,7 +211,7 @@ function stepHead(){const l=A3_IMPACT.map(([k,n])=>`<button type="button" data-i
 function stepProb(){return fieldsStep([["a3.what","What happened? إيه اللي حصل","ta",3],["a3.who","Who? مين اكتشفها","in"],["a3.where","Where? حصلت فين","in"],["a3.when_date","When? التاريخ","date"],["a3.when_time","Time / Shift","in"],["a3.how_know","How do we know? إزاي عرفنا","in"],["a3.how_much","How much? (KPI، خسائر، وقت، جنيه)","ta",2],["a3.redefined","Redefine problem statement: المعيار، الفعلي، الفجوة بالأرقام","ta",2]])}
 function stepFish(){
   return '<div class="muted" style="margin-bottom:8px">اكتب كل سبب محتمل في سطر (حد أقصى 6). اضغط على اقتراح عشان يتضاف.</div>'+FISH.map(([k,en,ar])=>{const cur=AD.data.a3.fishbone[k]||[];
-    return `<label>${en}${isEN()?"":` <small class="muted">${ar}</small>`}</label><textarea data-fish="${k}" dir="auto" rows="2">${esc(cur.join("\n"))}</textarea><div class="chips" style="margin-top:4px">${TYPICAL[k].filter(t=>!cur.includes(t)).map(t=>`<button type="button" class="gl" data-chip="${k}|${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>`}).join("")
+    return `<label>${en}${isEN()?"":` <small class="muted">${ar}</small>`}</label><textarea data-fish="${k}" dir="auto" rows="2">${esc(cur.join("\n"))}</textarea><div class="chips" style="margin-top:4px">${TYPICAL[k].map(t=>isEN()&&window.I18N?I18N.tr(t):t).filter(t=>!cur.includes(t)).map(t=>`<button type="button" class="gl" data-chip="${k}|${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>`}).join("")
    +fieldsStep([["a3.plausible","أرجح سبب أساسي (More plausible primary cause)","ta",2]]);
 }
 function stepWhys(){
@@ -224,7 +225,7 @@ function stepIdeas(){
 }
 function rowsStep(path,title,n){
   const rows=getP(AD.data,path);
-  return `<div class="muted" style="margin-bottom:8px">${title}: النشاط، مين، البداية، الموعد، الحالة.</div>`+rows.map((r,i)=>`<div class="rowbox"><b>${i+1}</b><input data-p="${path}.${i}.activity" dir="auto" placeholder="النشاط" value="${esc(r.activity)}"><div class="row2"><input data-p="${path}.${i}.who" dir="auto" placeholder="مين" value="${esc(r.who)}"><select data-p="${path}.${i}.status"><option value="">الحالة</option>${["Planned","In progress","Done"].map(s=>`<option${r.status===s?" selected":""}>${s}</option>`).join("")}</select></div><div class="row2"><input type="date" data-p="${path}.${i}.start" value="${esc(r.start)}"><input type="date" data-p="${path}.${i}.due" value="${esc(r.due)}"></div></div>`).join("");
+  return `<div class="muted" style="margin-bottom:8px">${title}: النشاط، مين، البداية، الموعد، الحالة.</div>`+rows.map((r,i)=>`<div class="rowbox"><b>${i+1}</b><input data-p="${path}.${i}.activity" dir="auto" placeholder="النشاط" value="${esc(r.activity)}"><div class="row2"><input data-p="${path}.${i}.who" dir="auto" placeholder="مين" value="${esc(r.who)}"><select data-p="${path}.${i}.status"><option value="">الحالة</option>${["Planned","In progress","Done"].map(s=>`<option value="${s}"${r.status===s?" selected":""}>${s}</option>`).join("")}</select></div><div class="row2"><input type="date" data-p="${path}.${i}.start" value="${esc(r.start)}"><input type="date" data-p="${path}.${i}.due" value="${esc(r.due)}"></div></div>`).join("");
 }
 function stepAssess(){
   const m=AD.data.a3.metrics;

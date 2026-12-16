@@ -37,8 +37,25 @@ function plan(A){
   return{k,n,opened,due,left,ms,next,state:esc&&closed?"ontime":state,closed,esc};
 }
 const COL={ok:["#E9F5EC","#2E7D32"],soon:["#FFF4D6","#8A6100"],over:["#FDE4E0","#B3261E"],ontime:["#E9F5EC","#2E7D32"],late:["#FDE4E0","#B3261E"]};
-const L=(ar,en,fr)=>T2(ar,en,fr);
+/* words and dynamic phrases that a plain dictionary cannot translate well (es, pt, ru, zh) */
+const LX={
+ by:{es:"antes del",pt:"até",ru:"до",zh:"截止"},
+ left:{es:n=>`Quedan ${n} día(s)`,pt:n=>`Faltam ${n} dia(s)`,ru:n=>`Осталось дней: ${n}`,zh:n=>`剩余 ${n} 天`},
+ past:{es:n=>`${n} día(s) fuera del estándar`,pt:n=>`${n} dia(s) além do padrão`,ru:n=>`Просрочено на ${n} дн.`,zh:n=>`超出标准 ${n} 天`},
+ late:{es:n=>`Cerrado con ${n} día(s) de retraso`,pt:n=>`Fechado com ${n} dia(s) de atraso`,ru:n=>`Закрыто с опозданием на ${n} дн.`,zh:n=>`延迟 ${n} 天关闭`},
+ ontime:{es:d=>`Cerrado a tiempo (${d})`,pt:d=>`Fechado no prazo (${d})`,ru:d=>`Закрыто вовремя (${d})`,zh:d=>`按时关闭（${d}）`},
+ esc:{es:(x,d)=>`Escalado a ${x} (${d})`,pt:(x,d)=>`Escalado para ${x} (${d})`,ru:(x,d)=>`Передано на ${x} (${d})`,zh:(x,d)=>`已升级为 ${x}（${d}）`},
+ today:{es:"Vence hoy",pt:"Vence hoje",ru:"Срок сегодня",zh:"今天到期"}
+};
+const lx=k=>{if(!isEN())return null;const l=window.I18N&&I18N.lang&&I18N.lang();return LX[k]&&LX[k][l]||null};
+const L=(ar,en,fr)=>en==="by"&&lx("by")?lx("by"):T2(ar,en,fr);
 function stateText(p){
+  const x=k=>lx(k);
+  if(p.esc&&x("esc"))return x("esc")(p.esc,dmy(p.closed));
+  if(!p.esc&&p.state==="ontime"&&x("ontime"))return x("ontime")(dmy(p.closed));
+  if(!p.esc&&p.state==="late"&&x("late"))return x("late")(-p.left);
+  if(!p.esc&&p.state==="over"&&x("past"))return x("past")(-p.left);
+  if(!p.esc&&p.state!=="ontime"&&p.state!=="late"&&p.state!=="over"&&x("left"))return p.left===0?x("today"):x("left")(p.left);
   if(p.esc)return L(`اتصعّد لـ ${p.esc} (${dmy(p.closed)})`,`Escalated to ${p.esc} (${dmy(p.closed)})`,`Remonté en ${p.esc} (${dmy(p.closed)})`);
   if(p.state==="ontime")return L(`اتقفل في الميعاد (${dmy(p.closed)})`,`Closed on time (${dmy(p.closed)})`,`Clôturé à temps (${dmy(p.closed)})`);
   if(p.state==="late")return L(`اتقفل متأخر ${-p.left} يوم`,`Closed ${-p.left} day(s) late`,`Clôturé avec ${-p.left} jour(s) de retard`);

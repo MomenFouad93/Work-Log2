@@ -185,6 +185,7 @@ function F(s,force){
   if(Object.prototype.hasOwnProperty.call(FRD,s))return FRD[s];
   const pm=/^([+•\-] |\d+\. )(.*)$/.exec(c);if(pm){const t=F(pm[2]);if(t!==pm[2])return lead+pm[1]+t+trail}
   for(const [re,fn] of FP){const m=re.exec(c);if(m){const r=fn(m);if(r!=null)return lead+r+trail}}
+  if(window.__i18nMiss)window.__i18nMiss(c,DL); /* QA hook: reports strings with no translation */
   return s;
 }
 /* translate English into a given dictionary language, whatever the UI language is */

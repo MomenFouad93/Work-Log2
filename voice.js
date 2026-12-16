@@ -32,8 +32,14 @@ const M={
   kbdHelp:["مش لاقي 🎤 في الكيبورد؟ الإعدادات > عام > لوحة المفاتيح > فعّل الإملاء (Dictation). للكلام بالعربي خلّي الكيبورد عربي من زرار 🌐","No 🎤 on the keyboard? Settings > General > Keyboard > turn on Dictation. To speak Arabic, switch the keyboard to Arabic with 🌐","Pas de 🎤 sur le clavier ? Réglages > Général > Clavier > activez Dictée. Pour l'arabe, passez au clavier arabe avec 🌐"],
   kbdDesk:["اتكلم بإملاء الجهاز: ويندوز Win+H، ماك دوس Fn مرتين، وبعدين خلصت","Use your device dictation: Windows Win+H, Mac press Fn twice, then Done","Utilisez la dictée de l'appareil : Windows Win+H, Mac Fn deux fois, puis Terminé"],
   goKbd:["مايك التطبيق مش شغال كويس على الآيفون. المرة الجاية هيفتح مايك الكيبورد، وهو أدق","The in-app mic is unreliable on iPhone. Next time the keyboard mic opens instead; it is more accurate","Le micro de l'app est peu fiable sur iPhone. La prochaine fois, le micro du clavier s'ouvrira ; il est plus précis"],
-  nosr:["المتصفح مش بيدعم الصوت. استخدم ميكروفون لوحة المفاتيح","This browser has no voice input. Use the keyboard mic","Ce navigateur n'a pas de saisie vocale. Utilisez le micro du clavier"]
+  nosr:["المتصفح مش بيدعم الصوت. استخدم ميكروفون لوحة المفاتيح","This browser has no voice input. Use the keyboard mic","Ce navigateur n'a pas de saisie vocale. Utilisez le micro du clavier"],
+  /* laptop / desktop (Chrome, Edge) */
+  denyDesk:["اسمح للميكروفون: دوس على القفل 🔒 جنب العنوان > الميكروفون > سماح، وجرب تاني","Allow the microphone: click the lock 🔒 next to the address > Microphone > Allow, then try again","Autorisez le micro : cliquez sur le cadenas 🔒 près de l'adresse > Micro > Autoriser, puis réessayez"],
+  deadDesk:["مفيش ميكروفون شغال. وصّل ميكروفون أو شغّله (ويندوز: الإعدادات > الخصوصية > الميكروفون) وجرب تاني","No working microphone found. Connect or turn on a mic (Windows: Settings > Privacy > Microphone) and try again","Aucun micro actif trouvé. Branchez ou activez un micro (Windows : Paramètres > Confidentialité > Micro) et réessayez"],
+  nosrDesk:["المتصفح ده مش بيدعم الصوت. افتح التطبيق في Chrome أو Edge، أو اكتب","This browser has no voice input. Open the app in Chrome or Edge, or type","Ce navigateur n'a pas de saisie vocale. Ouvrez l'app dans Chrome ou Edge, ou tapez"]
 };
+const DESK=!IOS&&!AND;
+const dk=k=>DESK&&M[k+"Desk"]?k+"Desk":k;
 const T=k=>{const a=M[k]||[k,k,k],l=L();return l==="ar"?a[0]:l==="fr"?a[2]:l==="en"?a[1]:(window.I18N&&I18N.fr?I18N.fr(a[1]):a[1])};
 const say=k=>{try{(window.toast||function(){})(T(k))}catch(e){}};
 const clean=s=>String(s||"").replace(/\s+/g," ").trim();
@@ -82,7 +88,7 @@ function finish(why){
   try{s.o.onEnd&&s.o.onEnd(x,why||"stop",!!clean(s.done))}catch(e){}
 }
 function fail(why){if(!S)return;S.want=false;const r=S.r;S.r=null;try{r&&r.abort()}catch(e){}
-  if(IOS&&(why==="dead"||why==="deny")){try{localStorage.setItem(VMK,"kbd")}catch(e){}say("goKbd")}else say(why);finish(why)}
+  if(IOS&&(why==="dead"||why==="deny")){try{localStorage.setItem(VMK,"kbd")}catch(e){}say("goKbd")}else say(dk(why));finish(why)}
 function run(){
   if(!S||!S.want||S.r)return;
   const s=S,r=new SR();s.r=r;
@@ -134,7 +140,7 @@ const VOX={
       setTimeout(()=>{try{if(S&&S.kbd&&kEl(S)===el){el.scrollIntoView({block:"center",behavior:"smooth"});vvPlace()}}catch(e){}},350);
       return true;
     }
-    if(!SR){say("nosr");return false}
+    if(!SR){say(dk("nosr"));return false}
     S={o:o||{},base:clean(o&&o.base),done:"",cur:"",r:null,want:true,heard:Date.now(),quick:0};
     barOn(o&&o.hold?"hold":"listen",()=>VOX.stop());go(0);return true;
   },
