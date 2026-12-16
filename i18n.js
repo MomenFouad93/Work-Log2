@@ -145,8 +145,9 @@ function T(s){
 const SUP={fr:{"Saved 5000 EGP by repairing it locally instead of buying":"J'ai économisé 5000 EGP en réparant sur place au lieu d'acheter","Helped production install the Bohle blender, outside my duties":"J'ai aidé la production à installer le mélangeur Bohle, hors de mes tâches","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Hier j'ai réparé une panne sur la Fette 55 ; elle était arrêtée 3 heures","Used a new belt and a bearing on the compressor":"J'ai utilisé une courroie neuve et un roulement sur le compresseur","Need a spare heater code 4471 for blister line 5":"Besoin d'une résistance de rechange code 4471 pour la blistéreuse ligne 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"J'ai sorti 2 roulements 6205 du magasin pour la M92 ligne 3","Did a product changeover on Fette 3 and finished it in two hours":"J'ai fait un changement de produit sur la Fette 3, terminé en deux heures","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Réussite : la Fette 3 a tourné à pleine vitesse sans rejet pendant un mois","Home":"Accueil","A new app update is ready":"Une mise à jour de l'app est prête","Update now":"Mettre à jour"},
  es:{"Saved 5000 EGP by repairing it locally instead of buying":"Ahorré 5000 EGP reparándolo localmente en vez de comprar","Helped production install the Bohle blender, outside my duties":"Ayudé a producción a instalar el mezclador Bohle, fuera de mis tareas","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Ayer reparé una avería en la Fette 55; estuvo parada 3 horas","Used a new belt and a bearing on the compressor":"Usé una correa nueva y un rodamiento en el compresor","Need a spare heater code 4471 for blister line 5":"Necesito un calentador de repuesto código 4471 para la blistera línea 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"Saqué del almacén 2 rodamientos 6205 para la M92 línea 3","Did a product changeover on Fette 3 and finished it in two hours":"Hice un cambio de producto en la Fette 3 y lo terminé en dos horas","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Logro: la Fette 3 funcionó a máxima velocidad sin rechazos durante un mes","Home":"Inicio","A new app update is ready":"Hay una nueva actualización de la app","Update now":"Actualizar ahora"},
  ru:{"Saved 5000 EGP by repairing it locally instead of buying":"Сэкономил 5000 EGP, отремонтировав на месте вместо покупки","Helped production install the Bohle blender, outside my duties":"Помог производству установить смеситель Bohle, это не мои обязанности","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Вчера устранил поломку на Fette 55; она простояла 3 часа","Used a new belt and a bearing on the compressor":"Поставил новый ремень и подшипник на компрессор","Need a spare heater code 4471 for blister line 5":"Нужен запасной нагреватель код 4471 для блистерной линии 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"Выдал со склада 2 подшипника 6205 для M92 линия 3","Did a product changeover on Fette 3 and finished it in two hours":"Сделал переналадку на Fette 3 и закончил за два часа","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Достижение: Fette 3 месяц работала на максимальной скорости без брака","Home":"Главная","A new app update is ready":"Доступно обновление приложения","Update now":"Обновить"},
- pt:{"Saved 5000 EGP by repairing it locally instead of buying":"Economizei 5000 EGP consertando localmente em vez de comprar","Helped production install the Bohle blender, outside my duties":"Ajudei a produção a instalar o misturador Bohle, fora das minhas tarefas","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Ontem consertei uma quebra na Fette 55; ficou parada 3 horas","Used a new belt and a bearing on the compressor":"Usei uma correia nova e um rolamento no compressor","Need a spare heater code 4471 for blister line 5":"Preciso de um aquecedor de reposição código 4471 para a blistadeira linha 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"Retirei do almoxarifado 2 rolamentos 6205 para a M92 linha 3","Did a product changeover on Fette 3 and finished it in two hours":"Fiz uma troca de produto na Fette 3 e terminei em duas horas","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Conquista: a Fette 3 rodou na velocidade máxima sem rejeitos por um mês","Home":"Início","A new app update is ready":"Há uma nova atualização do app","Update now":"Atualizar agora"}};
-const DICTS={fr:Object.assign({},SUP.fr,window.I18N_FR||{}),es:Object.assign({},window.I18N_ES||{},SUP.es),ru:Object.assign({},window.I18N_RU||{},SUP.ru),pt:Object.assign({},window.I18N_PT||{},SUP.pt)};
+ pt:{"Saved 5000 EGP by repairing it locally instead of buying":"Economizei 5000 EGP consertando localmente em vez de comprar","Helped production install the Bohle blender, outside my duties":"Ajudei a produção a instalar o misturador Bohle, fora das minhas tarefas","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"Ontem consertei uma quebra na Fette 55; ficou parada 3 horas","Used a new belt and a bearing on the compressor":"Usei uma correia nova e um rolamento no compressor","Need a spare heater code 4471 for blister line 5":"Preciso de um aquecedor de reposição código 4471 para a blistadeira linha 5","Issued 2 bearings 6205 from the warehouse for M92 line 3":"Retirei do almoxarifado 2 rolamentos 6205 para a M92 linha 3","Did a product changeover on Fette 3 and finished it in two hours":"Fiz uma troca de produto na Fette 3 e terminei em duas horas","Achievement: Fette 3 ran at top speed with zero rejects for a month":"Conquista: a Fette 3 rodou na velocidade máxima sem rejeitos por um mês","Home":"Início","A new app update is ready":"Há uma nova atualização do app","Update now":"Atualizar agora"},
+ zh:{"Saved 5000 EGP by repairing it locally instead of buying":"就地修复代替购买，节省了 5000 EGP","Helped production install the Bohle blender, outside my duties":"帮助生产部安装 Bohle 混合机，属于职责之外","Yesterday I fixed a breakdown on Fette 55; it was down 3 hours":"昨天修好了 Fette 55 的故障，停机 3 小时","Used a new belt and a bearing on the compressor":"在空压机上使用了新皮带和一个轴承","Need a spare heater code 4471 for blister line 5":"需要备件：加热器，编码 4471，用于 5 号线泡罩机","Issued 2 bearings 6205 from the warehouse for M92 line 3":"从仓库领了 2 个 6205 轴承，用于 M92 3 号线","Did a product changeover on Fette 3 and finished it in two hours":"在 Fette 3 上完成换产品，用了 2 小时","Achievement: Fette 3 ran at top speed with zero rejects for a month":"成就：Fette 3 以最高速度运行一个月零废品","Home":"首页","A new app update is ready":"应用有新版本","Update now":"立即更新"}};
+const DICTS={fr:Object.assign({},SUP.fr,window.I18N_FR||{}),es:Object.assign({},window.I18N_ES||{},SUP.es),ru:Object.assign({},window.I18N_RU||{},SUP.ru),pt:Object.assign({},window.I18N_PT||{},SUP.pt),zh:Object.assign({},window.I18N_ZH||{},SUP.zh)};
 const isDictL=l=>Object.prototype.hasOwnProperty.call(DICTS,l);
 let FRD=DICTS.fr,DL="fr";
 /* phrases used by the patterns below, per dictionary language */
@@ -154,6 +155,7 @@ const W={
  fr:{nf:". Introuvable : ",step:(a,b)=>"Étape "+a+" sur "+b+" : ",ent:n=>n+(n==="1"?" saisie":" saisies"),last:"Dernier envoi : ",notyet:"pas encore",added:(n,m)=>n+" saisies ajoutées"+(m?" et "+m+" analyses":""),sel:x=>"Type choisi : "+x+". Il s'appliquera à votre saisie",edit:"Modifier ",sug:" · suggéré : ",sug2:" (suggéré)",sw:"Passer en ",logA:(x,y)=>"Enregistré. Analyser « "+x+" » ? "+y,logK:x=>"Enregistré. Documenter « "+x+" » en Kaizen ?",why:"Pourquoi ",colon:" : "},
  es:{nf:". No encontrado: ",step:(a,b)=>"Paso "+a+" de "+b+": ",ent:n=>n+(n==="1"?" registro":" registros"),last:"Último envío: ",notyet:"todavía no",added:(n,m)=>n+" registros añadidos"+(m?" y "+m+" análisis":""),sel:x=>"Tipo elegido: "+x+". Se aplicará a lo que registre",edit:"Editar ",sug:" · sugerido: ",sug2:" (sugerido)",sw:"Cambiar a ",logA:(x,y)=>"Registrado. ¿Analizar «"+x+"»? "+y,logK:x=>"Registrado. ¿Documentar «"+x+"» como Kaizen?",why:"¿Por qué? ",colon:": "},
  ru:{nf:". Не найдено: ",step:(a,b)=>"Шаг "+a+" из "+b+": ",ent:n=>n+" зап.",last:"Последняя отправка: ",notyet:"ещё нет",added:(n,m)=>"Добавлено записей: "+n+(m?", анализов: "+m:""),sel:x=>"Выбран тип: "+x+". Он применится к записи",edit:"Изменить ",sug:" · рекомендуется: ",sug2:" (рекомендуется)",sw:"Перейти на ",logA:(x,y)=>"Сохранено. Анализировать «"+x+"»? "+y,logK:x=>"Сохранено. Оформить «"+x+"» как Kaizen?",why:"Почему ",colon:": "},
+ zh:{nf:"。未找到：",step:(a,b)=>"第 "+a+" 步，共 "+b+" 步：",ent:n=>n+" 条记录",last:"上次发送：",notyet:"尚未发送",added:(n,m)=>"已添加 "+n+" 条记录"+(m?"和 "+m+" 个分析":""),sel:x=>"已选类型："+x+"。将用于你的记录",edit:"编辑 ",sug:" · 建议：",sug2:"（建议）",sw:"切换到 ",logA:(x,y)=>"已记录。分析“"+x+"”？"+y,logK:x=>"已记录。把“"+x+"”记录为 Kaizen？",why:"为什么 ",colon:"："},
  pt:{nf:". Não encontrado: ",step:(a,b)=>"Etapa "+a+" de "+b+": ",ent:n=>n+(n==="1"?" registro":" registros"),last:"Último envio: ",notyet:"ainda não",added:(n,m)=>n+" registros adicionados"+(m?" e "+m+" análises":""),sel:x=>"Tipo escolhido: "+x+". Vale para o que você registrar",edit:"Editar ",sug:" · sugerido: ",sug2:" (sugerido)",sw:"Mudar para ",logA:(x,y)=>"Registrado. Analisar «"+x+"»? "+y,logK:x=>"Registrado. Documentar «"+x+"» como Kaizen?",why:"Por que ",colon:": "}};
 const w=()=>W[DL]||W.fr;
 const FP=[
@@ -171,17 +173,19 @@ const FP=[
  [/^Logged\. Analyse "(.*)"\? (.*)$/,m=>w().logA(m[1],F(m[2]))],
  [/^Logged\. Document "(.*)" as a Kaizen\?$/,m=>w().logK(m[1])],
  [/^([\d.,]+) (?:h|hours)$/,m=>m[1]+" h"],
- [/^Why (\d+)\??$/,m=>w().why+m[1]+(/\?$/.test(m[0])&&DL!=="es"?" ?":"")],
+ [/^Why (\d+)\??$/,m=>w().why+m[1]+(/\?$/.test(m[0])?(DL==="es"?"":DL==="zh"?"？":DL==="fr"?" ?":"?"):"")],
  [/^(.*) \(([^()]+)\)$/,m=>{const a=F(m[1]),b=F(m[2]);return a!==m[1]||b!==m[2]?a+" ("+b+")":null}],
  [/^(.*) · (.*)$/,m=>{const a=F(m[1]),b=F(m[2]);return a!==m[1]||b!==m[2]?a+" · "+b:null}],
  [/^([^:]{2,40}): (.+)$/,m=>{const a=FRD[m[1]+":"]||FRD[m[1]],b=F(m[2]);return a?a.replace(/\s*:?\s*$/,"")+w().colon+b:null}]
 ];
 let FORCE=false;
+/* Chinese: no space after full-width punctuation */
+const zf=s=>DL==="zh"?s.replace(/([：，。？！；])[ \t]+/g,"$1"):s;
 function F(s,force){
   if(force&&!FORCE)return to("fr",s);
   if(s==null||(!isDictL(LANG)&&!FORCE)||typeof s!=="string")return s;
   const lead=/^\s*/.exec(s)[0],trail=/\s*$/.exec(s)[0],c=s.trim();if(!c)return s;
-  if(Object.prototype.hasOwnProperty.call(FRD,c))return lead+FRD[c]+trail;
+  if(Object.prototype.hasOwnProperty.call(FRD,c))return zf(lead+FRD[c]+trail);
   if(Object.prototype.hasOwnProperty.call(FRD,s))return FRD[s];
   const pm=/^([+•\-] |\d+\. )(.*)$/.exec(c);if(pm){const t=F(pm[2]);if(t!==pm[2])return lead+pm[1]+t+trail}
   for(const [re,fn] of FP){const m=re.exec(c);if(m){const r=fn(m);if(r!=null)return lead+r+trail}}
@@ -236,11 +240,11 @@ function restoreAll(){
   for(const [el,m] of attrRec){for(const a in m){if(el.getAttribute(a)===m[a].out)el.setAttribute(a,m[a].orig)}}
   nodeRec.clear();attrRec.clear();busy=false;
 }
-const NEXT={ar:"en",en:"fr",fr:"es",es:"pt",pt:"ru",ru:"ar"},BTN={ar:"EN",en:"FR",fr:"ES",es:"PT",pt:"RU",ru:"عربي"};
-const SPEECH={ar:"ar-EG",en:"en-US",fr:"fr-FR",es:"es-ES",ru:"ru-RU",pt:"pt-BR"};
+const NEXT={ar:"en",en:"fr",fr:"es",es:"pt",pt:"ru",ru:"zh",zh:"ar"},BTN={ar:"EN",en:"FR",fr:"ES",es:"PT",pt:"RU",ru:"中文",zh:"عربي"};
+const SPEECH={ar:"ar-EG",en:"en-US",fr:"fr-FR",es:"es-ES",ru:"ru-RU",pt:"pt-BR",zh:"zh-CN"};
 function useDict(){FRD=DICTS[LANG]||DICTS.fr;DL=isDictL(LANG)?LANG:"fr"}
 function apply(){
-  document.documentElement.lang=LANG==="pt"?"pt-BR":LANG;document.documentElement.dir=EN?"ltr":"rtl";
+  document.documentElement.lang=LANG==="pt"?"pt-BR":LANG==="zh"?"zh-CN":LANG;document.documentElement.dir=EN?"ltr":"rtl";
   const b=document.getElementById("langBtn");if(b)b.textContent=BTN[LANG];
   document.querySelectorAll("[data-lang-set]").forEach(x=>x.classList.toggle("on",x.dataset.langSet===LANG));
 }
@@ -261,6 +265,6 @@ function init(){
   const sp=document.getElementById("lang");if(sp&&SPEECH[l])sp.value=SPEECH[l];
   if(EN){rerender();walk(document.body)}
 }
-window.I18N={tr:s=>EN?X(s):s,isEN:()=>EN,isFR:()=>LANG==="fr",isDict:()=>isDictL(LANG),lang:()=>LANG,fr:F,frForce:s=>to("fr",s),to,setLang,init,langs:["ar","en","fr","es","pt","ru"]};
+window.I18N={tr:s=>EN?X(s):s,isEN:()=>EN,isFR:()=>LANG==="fr",isDict:()=>isDictL(LANG),lang:()=>LANG,fr:F,frForce:s=>to("fr",s),to,setLang,init,langs:["ar","en","fr","es","pt","ru","zh"]};
 init();
 })();

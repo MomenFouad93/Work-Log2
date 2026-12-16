@@ -240,7 +240,7 @@ dl.kv{grid-template-columns:110px 1fr}
     <h3>احكي اللي عملته</h3>
     <button class="mic" id="micBtn" aria-label="تسجيل صوتي"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg></button>
     <button class="btn ghost block" id="retryBtn" style="display:none;margin:6px 0">أعد المحاولة بنفس التسجيل</button><div class="center muted" id="micState">اضغط وتكلم، أو اكتب تحت</div><div class="muted" style="font-size:12px;margin-top:4px">اضغط مرة واتكلم براحتك، الميكروفون مش هيفصل لو سكتّ، واضغط تاني لما تخلص. أو اضغط مطولاً واتكلم وسيب لما تخلص. قول الإنجليزي زي ما هو.</div>
-    <div class="row2" style="margin-top:8px"><div><label>لغة الكلام</label><select id="lang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option><option value="fr-FR">Français</option><option value="es-ES">Español</option><option value="pt-BR">Português (Brasil)</option><option value="ru-RU">Русский</option></select></div><div style="display:flex;align-items:end"><button class="btn ghost block" id="manualBtn">اكتب بإيدك</button></div></div>
+    <div class="row2" style="margin-top:8px"><div><label>لغة الكلام</label><select id="lang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option><option value="fr-FR">Français</option><option value="es-ES">Español</option><option value="pt-BR">Português (Brasil)</option><option value="ru-RU">Русский</option><option value="zh-CN">中文</option></select></div><div style="display:flex;align-items:end"><button class="btn ghost block" id="manualBtn">اكتب بإيدك</button></div></div>
     <textarea id="txt" dir="auto" placeholder="مثال: امبارح صلحت عطل السخان في ماكينة M92 خط 3 وكانت واقفة ساعتين، وفرت 5000 جنيه"></textarea>
     <button class="btn navy block" id="analyzeBtn" style="margin-top:8px">رتّب الكلام في الخانات</button>
   </div>
@@ -292,7 +292,7 @@ dl.kv{grid-template-columns:110px 1fr}
 
 <!-- ============ SETTINGS ============ -->
 <section class="tab" id="t-set">
-  <div class="card"><h3>اللغة</h3><div class="chips noTr"><button type="button" data-lang-set="ar">عربي</button><button type="button" data-lang-set="en">English</button><button type="button" data-lang-set="fr">Français</button><button type="button" data-lang-set="es">Español</button><button type="button" data-lang-set="pt">Português (BR)</button><button type="button" data-lang-set="ru">Русский</button></div></div>
+  <div class="card"><h3>اللغة</h3><div class="chips noTr"><button type="button" data-lang-set="ar">عربي</button><button type="button" data-lang-set="en">English</button><button type="button" data-lang-set="fr">Français</button><button type="button" data-lang-set="es">Español</button><button type="button" data-lang-set="pt">Português (BR)</button><button type="button" data-lang-set="ru">Русский</button><button type="button" data-lang-set="zh">中文</button></div></div>
   <div class="card"><h3>بياناتي</h3>
     <label>الاسم</label><input id="sName"><label>الوظيفة</label><select id="sRole"><option value="Engineer">مهندس</option><option value="Technician">فني</option><option value="Supervisor">مشرف</option></select>
     <button class="btn ghost block" id="saveProfile" style="margin-top:10px">حفظ البيانات</button></div>
@@ -831,7 +831,7 @@ $("#gGo").onclick=()=>{const n=$("#gName").value.trim();if(!n)return toast("اك
 renderChips();renderAll();
 if(!S.profile)$("#gate").classList.add("show");
 /* ---- updates: every phone picks up a new version by itself ---- */
-const APP_V="wl-v17";
+const APP_V="wl-v18";
 try{$("#appVer").textContent="My Work Log · "+APP_V}catch(e){}
 (function(){
   if(!location.protocol.startsWith("http"))return;
@@ -867,6 +867,7 @@ try{$("#appVer").textContent="My Work Log · "+APP_V}catch(e){}
 <script src="i18n_es.js"></script>
 <script src="i18n_ru.js"></script>
 <script src="i18n_pt.js"></script>
+<script src="i18n_zh.js"></script>
 <script src="i18n.js"></script>
 </body>
 </html>

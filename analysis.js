@@ -196,7 +196,7 @@ function bindBody(){
     const need={D:["problem","goal","scope","ctq","sponsor"],M:["data_plan","msa","baseline"],A:["verified"],I:["pilot","result"],C:["control_plan","owner"]}[k].filter(f=>!String(d[f]||"").trim());
     const NMA={goal:"الهدف",data_plan:"خطة جمع البيانات",baseline:"الـBaseline",verified:"اتأكدت إزاي بالبيانات",pilot:"التجربة (Pilot)",result:"النتيجة",owner:"صاحب العملية"};
     const NM={problem:"Problem statement",goal:"Goal",scope:"Scope",ctq:"CTQ",sponsor:"Sponsor",data_plan:"Data plan",msa:"MSA",baseline:"Baseline",verified:"Verified by data",pilot:"Pilot",result:"Result",control_plan:"Control plan",owner:"Process owner"};
-    if(need.length){toast(T2("كمّل الأول: ","Fill in first: ")+need.map(f=>T2(NMA[f]||NM[f]||f,NM[f]||f)).join(isEN()?", ":"، "));return}
+    if(need.length){toast(T2("كمّل الأول: ","Fill in first: ")+need.map(f=>T2(NMA[f]||NM[f]||f,NM[f]||f)).join(!isEN()?"، ":window.I18N&&I18N.lang()==="zh"?"、":", "));return}
     g[k]=today();anSave();renderStep()});
   const eb=$("#escBtn");if(eb)eb.onclick=()=>{const src=AD;src.closedOn=today();src.esc=METH.NEXT[src.type];anSave();$("#anWiz").classList.remove("show");startAnalysis(METH.NEXT[src.type],src.entryId?S.entries.find(x=>x.id===src.entryId):null,null,src)};
   $$("#anBody [data-fish]").forEach(el=>{el.oninput=()=>{AD.data.a3.fishbone[el.dataset.fish]=el.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,6)}});
