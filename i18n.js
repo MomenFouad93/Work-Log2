@@ -199,7 +199,7 @@ const X=s=>isDictL(LANG)?F(T(s)):T(s);
 let EN=false,LANG="ar";const SKIP="TEXTAREA,SCRIPT,STYLE,INPUT";
 const nodeRec=new Map(),attrRec=new Map(); // node -> {orig,out}
 const userSel=".ti,dd,#glossBody .gl,#list .item .ti,#anMine .ti,#anEx .ti,.chip,.noTr,#mSug button,#mList span,#anBody .idea,.a3 *,.c3 *,.shx *,#report *,option[data-user]";
-function skipNode(n){const p=n.parentElement;if(!p)return true;if(p.tagName==="OPTION"&&!p.hasAttribute("value"))return true;if(p.closest(SKIP))return true;if(p.closest('.shx,#report,dd,.ti,#mSug,#mList,.noTr,#who,#sgVTitle'))return true;return false}
+function skipNode(n){const p=n.parentElement;if(!p)return true;if(p.tagName==="OPTION"&&!p.hasAttribute("value"))return true;if(p.closest(SKIP))return true;if(p.closest('#report,dd,.ti,#mSug,#mList,.noTr,#who,#sgVTitle'))return true;if(p.closest('.shx')&&!p.closest('[data-tr]'))return true;return false} /* built-in examples (data-tr) are translated, user sheets are not */
 const NU=/^\s*[\d.,]+\s*(س|ساعة|ساعات|جنيه|ج)\s*$/;
 function doText(n){
   if(!EN||n.nodeType!==3)return;

@@ -361,14 +361,17 @@ const sheetHtml=A=>A.type==="SMED"?SMED.sheet(A):A.type==="JDI"?jdiHtml(A):A.typ
 
 /* ---------- viewer ---------- */
 let VA=null,vz=1;
-function openView(A,readonly){VA=A;vz=Math.min(1,(window.innerWidth-16)/1000);const meta=A.example?`<div class="hint" style="margin:0;font-size:12px;padding:6px 10px">${esc(A.note||"")}</div>`:"";
+function openView(A,readonly){VA=A;const meta=A.example?`<div class="hint" style="margin:0;font-size:12px;padding:6px 10px">${esc(A.note||"")}</div>`:"";
   $("#anVTitle").textContent=A.type+" | "+(A.title||"");
   const nx=METH.NEXT[A.type],ctl=A.example?"":A.closedOn?`<div class="chips" style="margin:6px 0"><button type="button" id="anVReopen">${T2("افتحه تاني","Reopen")}</button></div>`
     :`<div class="chips" style="margin:6px 0"><button type="button" id="anVOk">${T2("✓ المشكلة اختفت: اقفل","✓ Problem gone: close")}</button>${nx?`<button type="button" id="anVEsc">${T2("ما اختفتش: صعّد لـ ","Not gone: escalate to ")+(nx==="DMAIC"?T2("DMAIC أو Project management","DMAIC or project management"):nx)}</button>`:""}</div>`;
   $("#anVMeta").innerHTML=meta+(A.example?"":METH.banner(A,true))+ctl;bindVMeta(A);
   $("#anVXlsx").style.display=A.type==="JDI"||A.type==="DMAIC"?"none":"";
   $("#anVEdit").style.display=A.example?"none":"";$("#anVCopy").style.display=A.example?"":"none";$("#anVDel").style.display=A.example?"none":"";
-  $("#anSheet").innerHTML=sheetHtml(A);applyZoom();$("#anView").classList.add("show")}
+  const sh=$("#anSheet");if(A.example)sh.setAttribute("data-tr","1");else sh.removeAttribute("data-tr");sh.innerHTML=sheetHtml(A);$("#anView").classList.add("show");vz=fitZ();applyZoom()}
+/* fit the 1000 px sheet to the width the viewer has (laptop, iPad either way, phone) */
+function fitZ(){const sc=$("#anScroll"),w=(sc&&sc.clientWidth||window.innerWidth)-16;return Math.max(0.3,Math.min(1.25,Math.floor(w/1000*1000)/1000))}
+window.addEventListener("resize",()=>{if($("#anView").classList.contains("show")){vz=fitZ();applyZoom()}});
 function putAn(A){A.updated=new Date().toISOString();const i=ANS().findIndex(x=>x.id===A.id);if(i>=0)ANS()[i]=A;save();renderAn()}
 function bindVMeta(A){
   const ok=$("#anVOk"),es=$("#anVEsc"),ro=$("#anVReopen");
@@ -385,7 +388,7 @@ $("#anVPrint").onclick=()=>{const z=$("#anSheet").style.zoom;$("#anSheet").style
 $("#anVEdit").onclick=()=>{$("#anView").classList.remove("show");openWizard(VA,AD&&AD.id===VA.id&&anStep>1?anStep:VA.type==="SMED"?1:2)};
 $("#anVDel").onclick=()=>{if(!confirm(tr("تمسح التحليل ده؟")))return;S.analyses=ANS().filter(x=>x.id!==VA.id);save();$("#anView").classList.remove("show");renderAn();toast("اتمسح")};
 $("#anVCopy").onclick=()=>{const c=JSON.parse(JSON.stringify(VA));delete c.example;c.id=uid();c.entryId=null;c.status="draft";c.note=undefined;c.opened=today();c.closedOn="";c.title=VA.title+" (copy)";const k=cleanAnalysis(c);if(!k)return toast("تعذّر النسخ");AD=k;anSave();$("#anView").classList.remove("show");openWizard(AD,2);toast("اتنسخ لتحليلاتي. عدّل عليه")};
-$("#anVXlsx").onclick=async()=>{try{toast("بجهّز ملف Excel...");const b=await exportAnalysisXlsx(VA);await shareBlob(b,`${VA.type}_${(VA.title||"analysis").replace(/[^\w؀-ۿ]+/g,"_").slice(0,30)}_${today()}.xlsx`,"تحليل "+VA.type)}catch(e){console.error(e);toast("ملف Excel ماطلعش. ممكن تعمل طباعة PDF بدله")}};
+$("#anVXlsx").onclick=async()=>{try{toast("بجهّز ملف Excel...");const b=await exportAnalysisXlsx(VA);await shareBlob(b,`${VA.type}_${(VA.title||"analysis").replace(/[^\p{L}\p{N}]+/gu,"_").replace(/^_+|_+$/g,"").slice(0,30)}_${today()}.xlsx`,"تحليل "+VA.type)}catch(e){console.error(e);toast("ملف Excel ماطلعش. ممكن تعمل طباعة PDF بدله")}};
 
 /* ---------- Excel export: patch the ORIGINAL Servier templates ---------- */
 const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
