@@ -112,6 +112,9 @@ async function boot() {
         { role: "Maintenance Team", email: "" }, { role: "Reliability Engineer", email: "" }] }] };
     await saveCfg();
   }
+  try { const EX = window.CILT_EXAMPLE; if (EX && !(await LIB.get("kv", "example1"))) {
+    for (const r of EX.exec || []) await LIB.put("exec", r); for (const r of EX.abn || []) await LIB.put("abn", r); for (const r of EX.photo || []) await LIB.put("photo", r);
+    await LIB.put("kv", { id: "example1", v: new Date().toISOString() }); } } catch (e) { console.warn("example", e); }
   EXECS = (await LIB.all("exec")).filter(validExec); ABNS = (await LIB.all("abn")).filter(validAbn);
   if (!Array.isArray(CFG.machines)) CFG.machines = []; CFG.machines = CFG.machines.filter(validMachine);
   RUN = EXECS.find(e => e.status === "open" && e.machineId === (curMachine() || {}).id) || null;
@@ -120,7 +123,7 @@ async function boot() {
   updates();
 }
 /* ---------------- updates: every installed copy picks up a new version by itself ---------------- */
-const APP_V = "cilt-v3";
+const APP_V = "cilt-v4";
 function updates() {
   if (!location.protocol.startsWith("http")) return;
   let reg = null, shown = false;
