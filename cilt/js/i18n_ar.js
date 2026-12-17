@@ -1,4 +1,6 @@
 window.CILT_AR = {
+  "A new version of the app is ready": "فيه نسخة جديدة من التطبيق جاهزة",
+  "Update now": "حدّث دلوقتي",
   "(no change)": "(بدون تغيير)",
   "A newer machine data set is available in this app version. Your edited configuration was kept.": "توجد مجموعة بيانات ماكينات أحدث في هذا الإصدار من التطبيق. تم الاحتفاظ بإعداداتك المعدّلة.",
   "Abnormal conditions to look for (English | Arabic, one per line)": "الحالات غير الطبيعية المطلوب ملاحظتها (بند في كل سطر بالصيغة: English | Arabic)",

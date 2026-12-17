@@ -117,7 +117,37 @@ async function boot() {
   RUN = EXECS.find(e => e.status === "open" && e.machineId === (curMachine() || {}).id) || null;
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
   bindChrome(); armIdle(); render();
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  updates();
+}
+/* ---------------- updates: every installed copy picks up a new version by itself ---------------- */
+const APP_V = "cilt-v3";
+function updates() {
+  if (!location.protocol.startsWith("http")) return;
+  let reg = null, shown = false;
+  const idle = () => !$("#modal").classList.contains("show") && VIEW !== "run" && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  function bar() {
+    if (shown) return; shown = true;
+    const b = document.createElement("div"); b.id = "updBar"; b.setAttribute("role", "status");
+    b.innerHTML = `<span>${esc(T("A new version of the app is ready"))}</span><button type="button" class="btn sm">${esc(T("Update now"))}</button>`;
+    b.querySelector("button").onclick = () => { try { sessionStorage.setItem("cilt.updTo", ""); } catch (e) {} location.reload(); };
+    document.body.appendChild(b);
+  }
+  function apply(v) {
+    let tried = ""; try { tried = sessionStorage.getItem("cilt.updTo") || ""; } catch (e) {}
+    if (idle() && tried !== v) { try { sessionStorage.setItem("cilt.updTo", v); } catch (e) {} location.reload(); } else bar();
+  }
+  function check() {
+    if (reg) reg.update().catch(() => {});
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.v && j.v !== APP_V) apply(j.v); }).catch(() => {});
+  }
+  if ("serviceWorker" in navigator) {
+    let had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) { had = true; return; } apply("sw"); });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => { reg = r; check(); }).catch(() => check());
+  } else check();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  window.addEventListener("focus", check); setInterval(check, 20 * 60e3);
+  window.ciltCheckUpdate = check;
 }
 
 /* ---------------- chrome ---------------- */
@@ -238,7 +268,9 @@ function dashHtml() {
   ${s ? `<section class="card"><h3>${esc(T("Zone progress"))}</h3><div class="zbar">${e.zones.map((z, i) => { const zz = (m.zones || []).find(q => q.id === z); return `<div class="zcell ${e.zoneDone[z] ? "done" : i === e.cur.z ? "cur" : ""}" title="${esc(zz ? L(zz.name) : z)}"><b>${esc(z)}</b><span>${esc(zz ? L(zz.name) : "")}</span></div>`; }).join("")}</div></section>` : ""}
   <section class="card"><h3>${esc(T("CILT checkpoints by category"))}</h3><div class="catrow">${Object.keys(CATS).map(c => { const n = allPts.filter(p => p.cat === c).length; return `<div class="catc" style="--cc:${CATS[c].color}">${icon(c, 28)}<b>${n}</b><span>${esc(catName(c))}</span></div>`; }).join("")}</div></section>`;
 }
+const verLabel = () => `<p class="muted sm" id="appVer" dir="ltr" style="text-align:center;margin:18px 0 0">Digital CILT · ${APP_V}</p>`;
 function bindDash(v) {
+  v.insertAdjacentHTML("beforeend", verLabel());
   const b = $("#goRun", v); if (b) b.onclick = () => go("run");
   const p = $("#pickM", v); if (p) p.onclick = () => go("machines");
   const n = $("#newAbn", v); if (n) n.onclick = () => abnForm(null);
