@@ -3,7 +3,7 @@
    Own storage: localStorage plant.lang, plant.seen; sessionStorage plant.base, plant.updTo. */
 "use strict";
 (function () {
-  const APP_V = "plant-v1";
+  const APP_V = "plant-v2";
   const I18N = window.PLANT_I18N;
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -203,22 +203,46 @@
   (function () {
     if (!location.protocol.startsWith("http")) return;
     const idle = () => !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-    let reg = null;
-    function bar() { $("#updBar").hidden = false; }
-    $("#updBtn").addEventListener("click", () => { ss.set("plant.updTo", ""); location.reload(); });
-    function apply(v) {
-      const tried = ss.get("plant.updTo") || "";
-      if (idle() && tried !== v) { ss.set("plant.updTo", v); location.reload(); } else bar();
+    const UKEY = "plant.updTo";
+    function bar(onGo) { $("#updBar").hidden = false; $("#updBtn").onclick = () => { $("#updBtn").disabled = true; onGo(); }; }
+    /* Robust update: one check at a time; a newer worker of THIS app is told to skip waiting and the page reloads
+       when it has taken control (fallback 8 s). A controllerchange only triggers a version check, so another app's
+       worker handing over to this app's own worker (first visit) never reloads the page or shows the bar. */
+    const SS = { get: k => { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+    const NAV = navigator.serviceWorker;
+    let reg = null, inflight = null, swapping = null, going = false;
+    const late = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  const skipW = w => { try { w.postMessage({ type: "skip" }); } catch (e) {} }; /* a new worker never stays "waiting" */
+    function swap(done) {
+      if (swapping) return; let fin = false; const end = () => { if (fin) return; fin = true; swapping = null; done(); }; swapping = end; setTimeout(end, 8000);
+      if (!reg || !NAV) { end(); return; }
+      const skip = w => { try { w.postMessage({ type: "skip" }); } catch (e) {} };
+      late(reg.update().catch(() => {}), 5000).then(() => {
+        if (fin) return;
+        if (reg.waiting) { skip(reg.waiting); return; }
+        const w = reg.installing;
+        if (w) { w.addEventListener("statechange", () => { if (w.state === "installed") skip(w); else if (w.state === "redundant") end(); }); return; }
+        end(); /* nothing newer to install: the active worker already serves the new files */
+      });
     }
+    function go(v) { if (going) return; going = true; SS.set(UKEY, v); swap(() => location.reload()); }
+    function apply(v) { if (idle() && SS.get(UKEY) !== v) go(v); else bar(() => { SS.set(UKEY, ""); going = true; swap(() => location.reload()); }); }
     function check() {
-      if (reg) reg.update().catch(() => { });
-      fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.v && j.v !== APP_V) apply(j.v); }).catch(() => { });
+      if (inflight) return inflight;
+      inflight = (async () => { try {
+        if (reg) { await late(reg.update().catch(() => {}), 5000); if (reg.waiting) skipW(reg.waiting); }
+        const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }), j = r.ok ? await r.json() : null;
+        if (j && j.v && j.v !== APP_V) apply(j.v);
+      } catch (e) {} finally { inflight = null; } })();
+      return inflight;
     }
-    if ("serviceWorker" in navigator) {
-      let had = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) { had = true; return; } apply("sw"); });
-      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => { reg = r; check(); }).catch(() => check());
+    if (NAV) {
+      NAV.addEventListener("controllerchange", () => { if (swapping) swapping(); else check(); });
+      NAV.register("sw.js", { updateViaCache: "none" }).then(r => { reg = r; if (r.waiting) skipW(r.waiting);
+      r.addEventListener("updatefound", () => { const w = r.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && NAV.controller) skipW(w); }); });
+      check(); }).catch(() => check());
     } else check();
+    window.plantCheckUpdate = check;
     const again = () => { check(); fetchVersions(); refreshSnap(); };
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") again(); });
     window.addEventListener("focus", again);

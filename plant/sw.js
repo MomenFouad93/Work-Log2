@@ -1,6 +1,6 @@
 /* Cairo Digital Plant service worker. Scope: this folder only. Caches are named plant-* and only those are ever deleted
    (other apps share the origin). Pages, code and JSON: network-first (no-store), cache only when offline. Images: cache-first. */
-const V = "plant-v1";
+const V = "plant-v2";
 const CORE = ["./", "index.html", "app.css", "app.js", "i18n.js", "manifest.webmanifest", "version.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png",
   "../logo.png", "../logo-white.png"];
@@ -12,7 +12,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => /^plant-/.test(x) && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
-self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
+self.addEventListener("message", e => { if (e.data === "skip" || (e.data && e.data.type === "skip")) self.skipWaiting(); });
 const IMG = /\.(png|jpe?g|svg|webp|ico|gif)$/i;
 function timeout(p, ms) { return new Promise((ok, no) => { const t = setTimeout(() => no(new Error("timeout")), ms); p.then(r => { clearTimeout(t); ok(r); }, e => { clearTimeout(t); no(e); }); }); }
 self.addEventListener("fetch", e => {

@@ -125,30 +125,54 @@ async function boot() {
   updates();
 }
 /* ---------------- updates: every installed copy picks up a new version by itself ---------------- */
-const APP_V = "cilt-v6";
+const APP_V = "cilt-v7";
 function updates() {
   if (!location.protocol.startsWith("http")) return;
-  let reg = null, shown = false;
   const idle = () => !$("#modal").classList.contains("show") && VIEW !== "run" && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-  function bar() {
+  const UKEY = "cilt.updTo"; let shown = false;
+  function bar(onGo) {
     if (shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updBar"; b.setAttribute("role", "status");
     b.innerHTML = `<span>${esc(T("A new version of the app is ready"))}</span><button type="button" class="btn sm">${esc(T("Update now"))}</button>`;
-    b.querySelector("button").onclick = () => { try { sessionStorage.setItem("cilt.updTo", ""); } catch (e) {} location.reload(); };
+    b.querySelector("button").onclick = e => { e.currentTarget.disabled = true; onGo(); };
     document.body.appendChild(b);
   }
-  function apply(v) {
-    let tried = ""; try { tried = sessionStorage.getItem("cilt.updTo") || ""; } catch (e) {}
-    if (idle() && tried !== v) { try { sessionStorage.setItem("cilt.updTo", v); } catch (e) {} location.reload(); } else bar();
+  /* Robust update: one check at a time; a newer worker of THIS app is told to skip waiting and the page reloads
+     when it has taken control (fallback 8 s). A controllerchange only triggers a version check, so another app's
+     worker handing over to this app's own worker (first visit) never reloads the page or shows the bar. */
+  const SS = { get: k => { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+  const NAV = navigator.serviceWorker;
+  let reg = null, inflight = null, swapping = null, going = false;
+  const late = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  const skipW = w => { try { w.postMessage({ type: "skip" }); } catch (e) {} }; /* a new worker never stays "waiting" */
+  function swap(done) {
+    if (swapping) return; let fin = false; const end = () => { if (fin) return; fin = true; swapping = null; done(); }; swapping = end; setTimeout(end, 8000);
+    if (!reg || !NAV) { end(); return; }
+    const skip = w => { try { w.postMessage({ type: "skip" }); } catch (e) {} };
+    late(reg.update().catch(() => {}), 5000).then(() => {
+      if (fin) return;
+      if (reg.waiting) { skip(reg.waiting); return; }
+      const w = reg.installing;
+      if (w) { w.addEventListener("statechange", () => { if (w.state === "installed") skip(w); else if (w.state === "redundant") end(); }); return; }
+      end(); /* nothing newer to install: the active worker already serves the new files */
+    });
   }
+  function go(v) { if (going) return; going = true; SS.set(UKEY, v); swap(() => location.reload()); }
+  function apply(v) { if (idle() && SS.get(UKEY) !== v) go(v); else bar(() => { SS.set(UKEY, ""); going = true; swap(() => location.reload()); }); }
   function check() {
-    if (reg) reg.update().catch(() => {});
-    fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.v && j.v !== APP_V) apply(j.v); }).catch(() => {});
+    if (inflight) return inflight;
+    inflight = (async () => { try {
+      if (reg) { await late(reg.update().catch(() => {}), 5000); if (reg.waiting) skipW(reg.waiting); }
+      const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }), j = r.ok ? await r.json() : null;
+      if (j && j.v && j.v !== APP_V) apply(j.v);
+    } catch (e) {} finally { inflight = null; } })();
+    return inflight;
   }
-  if ("serviceWorker" in navigator) {
-    let had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) { had = true; return; } apply("sw"); });
-    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => { reg = r; check(); }).catch(() => check());
+  if (NAV) {
+    NAV.addEventListener("controllerchange", () => { if (swapping) swapping(); else check(); });
+    NAV.register("sw.js", { updateViaCache: "none" }).then(r => { reg = r; if (r.waiting) skipW(r.waiting);
+      r.addEventListener("updatefound", () => { const w = r.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && NAV.controller) skipW(w); }); });
+      check(); }).catch(() => check());
   } else check();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
   window.addEventListener("focus", check); setInterval(check, 20 * 60e3);
@@ -781,7 +805,7 @@ async function toWorkLog(id, btn) {
   if (ln) { location.href = "../index.html#an=" + encodeURIComponent(ln.analysisId); return; }
   if (btn) btn.disabled = true;
   const s = wlSuggest(a);
-  const rec = { v: 1, src: "cilt", at: Date.now(), method: s.m, why: s.why, same: s.same, gate: s.gate, photo: "",
+  const rec = { v: 1, src: "cilt", at: Date.now(), lang: LANG, method: s.m, why: s.why, same: s.same, gate: s.gate, photo: "",
     abn: { id: a.id, machineId: a.machineId, machine: a.machineName || "", zoneId: a.zoneId || "", zone: a.zoneName || "", pointId: a.pointId || "", point: a.pointTitle || "", cat: CATS[a.cat] ? a.cat : "",
       category: a.category || "", severity: a.severity, desc: a.desc, immediate: a.immediate || "", operator: a.operator || "", shift: a.shift || "", at: a.at, tpmType: a.tpmType || "", dept: a.dept || "" } };
   for (const p of a.photos || []) { const d = await photoUrl(p); if (d) { rec.photo = await shrinkData(d, 1000); if (rec.photo) break; } }
@@ -862,7 +886,7 @@ function reportHtml(e) {
   ${unval.length ? `<p class="warn sm">* ${unval.length} ${esc(T("checkpoints have a gap: the manual gives no value (quantity, torque or interval)."))}</p>` : ""}
   <h3>B. ${esc(T("Zone-by-zone report"))}</h3>${zoneSec}
   <h3>C. ${esc(T("Abnormality report"))}</h3>
-  ${abns.length ? `<div class="tw"><table class="tbl"><thead><tr><th>${esc(T("ID"))}</th><th>${esc(T("Zone"))}</th><th>${esc(T("Description"))}</th><th>${esc(T("Severity"))}</th><th>${esc(T("Responsible department"))}</th><th>${esc(T("Status"))}</th><th>${esc(T("Required action"))}</th><th>${esc(T("Photos"))}</th></tr></thead><tbody>${abnRows}</tbody></table></div>` : `<p>${esc(T("No abnormalities were raised in this execution."))}</p>`}
+  ${abns.length ? `<div class="tw"><table class="tbl abt"><thead><tr><th>${esc(T("ID"))}</th><th>${esc(T("Zone"))}</th><th>${esc(T("Description"))}</th><th>${esc(T("Severity"))}</th><th>${esc(T("Responsible department"))}</th><th>${esc(T("Status"))}</th><th>${esc(T("Required action"))}</th><th>${esc(T("Photos"))}</th></tr></thead><tbody>${abnRows}</tbody></table></div>` : `<p>${esc(T("No abnormalities were raised in this execution."))}</p>`}
   <h3>D. ${esc(T("Engineering support summary"))}</h3>
   ${eng.length ? `<ul class="eng">${eng.map(a => `<li class="sev-${a.severity}"><b>${esc(a.id)}</b> [${esc(T(a.severity))}] ${esc(a.zoneId)} ${esc(a.pointId)} – ${esc(a.desc)} → ${esc(T(a.dept))}</li>`).join("")}</ul>` : `<p>${esc(T("No Engineering or Maintenance intervention requested."))}</p>`}
   ${hc.length ? `<p class="bad"><b>${hc.length}</b> ${esc(T("high / critical abnormalities need attention."))}</p>` : ""}

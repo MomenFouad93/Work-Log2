@@ -146,6 +146,7 @@ main{overflow-x:clip}.tw{overflow-x:auto;max-width:100%}
 .wlbtn{border-color:var(--coral)}.btn.main.wlbtn{background:var(--coral);border-color:var(--coral);color:#fff}
 .wlbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:10px;border:1px dashed var(--coral);border-radius:10px;background:#fff7f5}.wlbox small{flex:1;min-width:200px}
 .tbl td .wlbtn{margin-top:6px;white-space:nowrap}
+.tbl.abt{min-width:820px}.tbl.abt td:nth-child(1){min-width:150px}.tbl.abt td:nth-child(3){min-width:200px}.tbl.abt td:nth-child(7){min-width:160px}
 .loop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
 .loop>div{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:10px;background:#f1f2f7;color:var(--mut);font-size:13px;min-width:0}
 .loop>div b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#c9cfdf;color:#fff;font-size:13px}
@@ -181,6 +182,7 @@ img.th{width:54px;height:54px;object-fit:cover;border-radius:4px;margin:1px}
   header.top,nav.bot,.noprint,#toast,#modal{display:none!important}
   body{background:#fff}main{padding:0;max-width:none}.report{border:0;padding:0}
   .tbl th,.report h3,.tbl tr.cat td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tbl.abt{min-width:0}
   @page{size:A4;margin:12mm}
 }
 </style>

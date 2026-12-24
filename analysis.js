@@ -602,7 +602,7 @@ function chooseType(entry){
 $("#anChooseClose").onclick=()=>$("#anChoose").classList.remove("show");
 $("#anNew").onclick=()=>{ASS={};chooseType(null)};
 /* ---------- CILT link: operator detects (CILT) -> team analyses (here) -> standard updated ----------
-   CILT (../cilt/) leaves a one-shot record in localStorage "wl.handoff" and opens index.html#handoff. It is read once,
+   CILT (cilt/ next to this page) leaves a one-shot record in localStorage "wl.handoff" and opens index.html#handoff. It is read once,
    removed, ignored when older than 10 minutes, validated, and turned into a prefilled 3C / A3 with the photo.
    Back-link: localStorage "cilt.links" lists {abnId, analysisId, type, status, at}; CILT only reads it. CILT's own database is never touched here. */
 const HK="wl.handoff",LK="cilt.links",H_AGE=10*60e3,SEVS=["Low","Medium","High","Critical"],ACATS=["Mechanical","Electrical","Pneumatic","Lubrication","Cleaning","Safety","Instrumentation","Operational","Other"],WHYK=["sev","rep","gate_s","gate_q","low"];
@@ -623,7 +623,7 @@ const WHY_T={sev:["الخطورة عالية أو حرجة","High or critical se
 const CO=()=>{const l=window.I18N&&I18N.lang();return l==="fr"?" : ":l==="zh"?"：":": "};
 function ciltBanner(A,view){const c=A&&A.cilt;if(!c)return "";const ph=(A.photos||[])[0];
   const meth=["3C","A3"].includes(A.type)&&!view?`<div class="cb-m"><span>${T2("الطريقة","Method")}${CO().trimEnd()}</span>${["3C","A3"].map(t=>`<button type="button" data-cm="${t}" class="${A.type===t?"on":""}">${c.sug===t?T2(t+" (مقترح)",t+" (suggested)"):t}</button>`).join("")}</div>`:"";
-  return `<div class="cilt-b"><div class="cb-h"><i class="cb-tag">CILT</i><b>${T2("جاية من ملاحظة CILT","From CILT abnormality")}</b><bdi class="noTr" dir="ltr">${esc(c.abn)}</bdi><a class="cb-link" href="../cilt/#abn=${encodeURIComponent(c.abn)}">${T2("افتحها في CILT","Open in CILT")} ↗</a></div>
+  return `<div class="cilt-b"><div class="cb-h"><i class="cb-tag">CILT</i><b>${T2("جاية من ملاحظة CILT","From CILT abnormality")}</b><bdi class="noTr" dir="ltr">${esc(c.abn)}</bdi><a class="cb-link" href="cilt/#abn=${encodeURIComponent(c.abn)}">${T2("افتحها في CILT","Open in CILT")} ↗</a></div>
     <div class="cb-row">${ph?`<button type="button" class="cb-phb" data-cph="${esc(ph)}" aria-label="${T2("صورة","Photo")}"><img alt=""></button>`:""}<div class="cb-txt">
       <div class="noTr" dir="auto"><b>${esc(c.machine)}</b>${c.zone?" · "+esc(c.zone):""}${c.point?" · "+esc(c.point):""}</div>
       <div><span class="cb-sev s-${c.sev}">${T2("الخطورة: "+SEV_T[c.sev],"Severity: "+c.sev)}</span> · <span>${T2("النوع: "+CAT_T[c.category],"Type: "+c.category)}</span>${c.cat?` · <span>${T2("اتلقت أثناء "+CHK[c.cat][0],"Found during "+CHK[c.cat][1])}</span>`:""}</div>
@@ -659,11 +659,17 @@ function readHandoff(){let raw=null;try{raw=localStorage.getItem(HK);localStorag
     sev:a.severity,op:a.operator,shift:a.shift,at:a.at,sug:h.method,why:h.why,same:h.same,gate:h.gate,linked:new Date().toISOString()});
   const desc=cs(a.desc,1500);if(!c||!desc)return{bad:1};
   const photo=typeof h.photo==="string"&&h.photo.length<4e6&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(h.photo)?h.photo:"";
-  return{c,desc,fix:cs(a.immediate,500),photo}}
+  return{c,desc,fix:cs(a.immediate,500),photo,lang:h.lang==="ar"||h.lang==="en"?h.lang:""}}
+/* The hand-over comes in the language the CILT user works in (en / ar). No language chosen here yet: take it.
+   A chosen language of the other script (Arabic vs Latin): follow CILT for this visit only, the saved choice is kept.
+   A chosen Latin language (fr, es...) with CILT in English: keep it. */
+function followLang(l){if(!l||!window.I18N)return;const cur=I18N.lang();if(cur===l||(l==="en"&&cur!=="ar"))return;
+  let saved=null;try{saved=localStorage.getItem("wl.lang")}catch(e){}
+  I18N.setLang(l);if(saved!==null){try{localStorage.setItem("wl.lang",saved)}catch(e){}}}
 async function runHandoff(){const r=readHandoff();if(!r)return;
   if(r.stale){toast(T2("النقل من CILT أقدم من 10 دقايق فاتلغى. اضغط الزرار في CILT تاني.","The hand-over from CILT is older than 10 minutes and was ignored. Tap the button in CILT again."));return}
   if(r.bad){toast(T2("بيانات CILT مش سليمة. افتحها تاني من CILT.","The CILT data could not be read. Open it again from CILT."));return}
-  const c=r.c;if(typeof switchTab==="function")switchTab("an");$$(".modal.show").forEach(m=>{if(m.id!=="gate")m.classList.remove("show")});
+  const c=r.c;followLang(r.lang);if(typeof switchTab==="function")switchTab("an");$$(".modal.show").forEach(m=>{if(m.id!=="gate")m.classList.remove("show")});
   const ex=ANS().filter(a=>a.cilt&&a.cilt.abn===c.abn),ex1=ex.filter(a=>!a.closedOn).pop()||ex.pop();
   if(ex1){openView(ex1);toast(T2("الملاحظة دي ليها تحليل بالفعل. ده هو.","This abnormality already has an analysis. Here it is."));return}
   const pid=r.photo&&window.WLP?await WLP.addData(r.photo):null;
