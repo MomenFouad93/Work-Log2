@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<title>Cairo Digital Plant · Servier Egypt</title>
+<meta name="description" content="Cairo Digital Plant: one entry point to the Servier Egypt Cairo site digital tools.">
+<meta name="theme-color" content="#242269">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Digital Plant">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <img class="logo" src="../logo.png" alt="Servier" width="520" height="132">
+    <span class="sep" aria-hidden="true"></span>
+    <div class="brand">
+      <h1>Cairo Digital Plant</h1>
+      <p data-i="org">Servier Egypt · Cairo site</p>
+    </div>
+    <div class="tools">
+      <button type="button" id="btnInstall" class="btn-install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg><span data-i="install">Install app</span></button>
+      <label class="lang">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>
+        <span class="vh" data-i="lang">Language</span>
+        <span class="code" id="langCode" aria-hidden="true">EN</span>
+        <select id="langSel"></select>
+      </label>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <svg class="swoosh" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 300 C 380 120, 820 380, 1480 40" /><path d="M-40 330 C 420 170, 900 400, 1480 110" class="s2"/></svg>
+  <div class="hero-in">
+    <p class="purpose" data-i="purpose"></p>
+    <h2 class="vh" data-i="flowTitle"></h2>
+    <ol class="flow" id="flow"></ol>
+  </div>
+</section>
+
+<main class="wrap">
+  <section class="snap" id="snap" hidden>
+    <div class="snap-h"><h2 data-i="snapTitle"></h2><p data-i="snapNote"></p></div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <div class="groups" id="groups"></div>
+
+  <section class="inst" id="install">
+    <h2 data-i="instTitle"></h2>
+    <p class="inst-intro" data-i="instIntro"></p>
+    <div class="inst-grid">
+      <div class="inst-c"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><div><h3 data-i="iosT"></h3><p data-i="iosS"></p></div></div>
+      <div class="inst-c"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="6" r=".6"/><circle cx="12" cy="9" r=".6"/><circle cx="12" cy="12" r=".6"/></svg><div><h3 data-i="andT"></h3><p data-i="andS"></p></div></div>
+      <div class="inst-c"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M8 20.5h8M12 17v3.5M12 7.5v5.5m0 0l-2.2-2.2M12 13l2.2-2.2"/></svg><div><h3 data-i="winT"></h3><p data-i="winS"></p></div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <img src="../logo-white.png" alt="Servier" width="520" height="132">
+    <p data-i="foot"></p>
+    <p class="ver"><span data-i="ver">Version</span> <b id="appVer"></b></p>
+  </div>
+</footer>
+
+<div id="updBar" class="upd" hidden role="status"><span data-i="updMsg"></span><button type="button" id="updBtn" data-i="updBtn"></button></div>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
