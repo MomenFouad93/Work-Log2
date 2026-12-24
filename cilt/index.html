@@ -139,7 +139,19 @@ main{overflow-x:clip}.tw{overflow-x:auto;max-width:100%}
 .nowrap{white-space:nowrap}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.filters select{width:auto;min-width:160px}
 .alist{display:grid;gap:8px}
-.acard{text-align:start;background:#fff;border:1px solid var(--line);border-inline-start:6px solid var(--na);border-radius:10px;padding:10px 12px;cursor:pointer}
+.acard{text-align:start;background:#fff;border:1px solid var(--line);border-inline-start:6px solid var(--na);border-radius:10px;padding:0;overflow:hidden}
+.acard .abody{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px 6px;cursor:pointer;color:inherit}.acard .abody:hover{background:#fafbff}
+.aact{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;padding:0 12px 10px}
+.wlbadge{font-size:12px;color:var(--navy);background:var(--tint);border-radius:10px;padding:3px 10px;margin-inline-end:auto}
+.wlbtn{border-color:var(--coral)}.btn.main.wlbtn{background:var(--coral);border-color:var(--coral);color:#fff}
+.wlbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:10px;border:1px dashed var(--coral);border-radius:10px;background:#fff7f5}.wlbox small{flex:1;min-width:200px}
+.tbl td .wlbtn{margin-top:6px;white-space:nowrap}
+.loop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.loop>div{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:10px;background:#f1f2f7;color:var(--mut);font-size:13px;min-width:0}
+.loop>div b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#c9cfdf;color:#fff;font-size:13px}
+.loop span{min-width:0;font-weight:600}.loop small{display:block;font-weight:400;overflow-wrap:anywhere}
+.loop .done{background:#e8f6ec;color:#1f5e2c}.loop .done b{background:var(--ok)}.loop .cur{background:#fff4e5;color:#7a4500}.loop .cur b{background:var(--abn)}
+@media (max-width:560px){.loop{grid-template-columns:1fr}}
 .acard .d{margin:4px 0}.acard .sev,.acard .st{font-size:12px;padding:2px 8px;border-radius:10px;background:#eef}
 .sev-Low{border-inline-start-color:#7b8094}.sev-Medium{border-inline-start-color:var(--abn)}.sev-High{border-inline-start-color:var(--bad)}.sev-Critical{border-inline-start-color:#8b0000}
 .sev-High .sev,.sev-Critical .sev{background:var(--bad);color:#fff}

@@ -109,8 +109,12 @@ async function restore(photos){
   return n;
 }
 const clean=a=>Array.isArray(a)?a.filter(x=>typeof x==="string"&&ID.test(x)).slice(0,MAX):[];
+/* a picture handed over as a data URL (CILT abnormality photo) -> stored like any other photo, returns its id */
+async function addData(d){if(typeof d!=="string"||d.length>4e6)return null;const bl=fromData(d);if(!bl)return null;const id=newId();try{await put(id,bl);return id}catch(e){return null}}
+const urls={};
+function url(id){if(!ID.test(id||""))return Promise.resolve("");if(urls[id])return Promise.resolve(urls[id]);return get(id).then(bl=>bl?(urls[id]=URL.createObjectURL(bl)):"").catch(()=>"")}
 
-window.WLP={formInit,formLoad,formCommit,formReset,detail,del,clear,backup,restore,clean,MAX};
+window.WLP={formInit,formLoad,formCommit,formReset,detail,del,clear,backup,restore,clean,addData,url,view,MAX};
 document.addEventListener("DOMContentLoaded",()=>{formInit();viewerInit()});
 if(document.readyState!=="loading"){formInit();viewerInit()}
 })();

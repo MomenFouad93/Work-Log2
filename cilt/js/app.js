@@ -119,11 +119,13 @@ async function boot() {
   if (!Array.isArray(CFG.machines)) CFG.machines = []; CFG.machines = CFG.machines.filter(validMachine);
   RUN = EXECS.find(e => e.status === "open" && e.machineId === (curMachine() || {}).id) || null;
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
-  bindChrome(); armIdle(); render();
+  try { await wlSync(); } catch (e) {}
+  bindChrome(); armIdle(); render(); openFromHash();
+  window.addEventListener("hashchange", openFromHash); wlWatch();
   updates();
 }
 /* ---------------- updates: every installed copy picks up a new version by itself ---------------- */
-const APP_V = "cilt-v5";
+const APP_V = "cilt-v6";
 function updates() {
   if (!location.protocol.startsWith("http")) return;
   let reg = null, shown = false;
@@ -636,14 +638,16 @@ function renderAbn(v) {
     <select id="fV"><option value="">${esc(T("All severities"))}</option>${SEV.map(s => `<option value="${s}" ${f.sev === s ? "selected" : ""}>${esc(T(s))}</option>`).join("")}</select>
     <button class="btn main" id="newA">${esc(T("Report abnormality"))}</button>
   </div>
-  <div class="alist">${l.map(a => `<button class="acard sev-${a.severity}" data-a="${esc(a.id)}"><div><b>${esc(a.id)}</b> <span class="sev">${esc(T(a.severity))}</span> <span class="st">${esc(T(a.status))}</span></div>
+  <div class="alist">${l.map(a => `<div class="acard sev-${a.severity}"><button type="button" class="abody" data-a="${esc(a.id)}"><div><b>${esc(a.id)}</b> <span class="sev">${esc(T(a.severity))}</span> <span class="st">${esc(T(a.status))}</span></div>
     <div>${esc(a.machineName)} · ${esc(a.zoneId || "")} ${esc(a.pointId || "")}</div><div class="d">${esc(a.desc)}</div>
-    <small>${sb(a.at)} · ${esc(a.operator)} · ${esc(T("Support:"))} ${esc(T(a.dept))} · ${esc(T("Escalated to:"))} ${esc(T(a.escalation || ""))}</small></button>`).join("") || `<div class="empty">${esc(T("No abnormalities match the filter."))}</div>`}</div>`;
+    <small>${sb(a.at)} · ${esc(a.operator)} · ${esc(T("Support:"))} ${esc(T(a.dept))} · ${esc(T("Escalated to:"))} ${esc(T(a.escalation || ""))}</small></button>
+    <div class="aact">${wlBadge(a)}${wlBtn(a, "sm")}</div></div>`).join("") || `<div class="empty">${esc(T("No abnormalities match the filter."))}</div>`}</div>`;
   $("#fM", v).onchange = e => { f.m = e.target.value; renderAbn(v); };
   $("#fS", v).onchange = e => { f.st = e.target.value; renderAbn(v); };
   $("#fV", v).onchange = e => { f.sev = e.target.value; renderAbn(v); };
   $("#newA", v).onclick = () => abnForm(null);
   $$("[data-a]", v).forEach(b => b.onclick = () => abnDetail(b.dataset.a));
+  bindWl(v);
 }
 /* stand-alone abnormality (outside a CILT run) */
 function abnForm() {
@@ -685,6 +689,7 @@ function abnDetail(id) {
   const a = ABNS.find(x => x.id === id); if (!a) return;
   (async () => { for (const p of a.photos || []) await photoUrl(p);
   modal(a.id, `<div class="abnd sev-${a.severity}">
+    ${loopHtml(a)}
     <div class="grid2 ro">
       <div><i>${esc(T("Machine"))}</i>${esc(a.machineName)} (${esc(a.machineId)})</div><div><i>${esc(T("Zone"))}</i>${esc(a.zoneId)} ${esc(a.zoneName)}</div>
       <div><i>${esc(T("Checkpoint"))}</i>${esc(a.pointId)} ${esc(a.pointTitle)}</div><div><i>${esc(T("Date and time"))}</i>${sb(a.at)}</div>
@@ -697,6 +702,7 @@ function abnDetail(id) {
     <h5>${esc(T("Original observation (read-only)"))}</h5><p>${esc(a.desc)}</p>
     ${a.immediate ? `<p><i>${esc(T("Immediate action taken"))}:</i> ${esc(a.immediate)}</p>` : ""}${a.comments ? `<p><i>${esc(T("Additional comments"))}:</i> ${esc(a.comments)}</p>` : ""}
     <div class="photos">${(a.photos || []).map(p => `<img src="${esc(PHOTO_CACHE[p] || "")}">`).join("")}</div>
+    <div class="wlbox">${wlBtn(a, "")}<small class="muted">${esc(T(wlLinkOf(a.id) ? "Opens the linked analysis in the Work Log on this device." : "Opens the Work Log on this device with the abnormality, its photo and the suggested method (3C or A3) already filled in."))}</small></div>
     <h5>${esc(T("History"))}</h5><ol class="hist">${a.history.map(h => `<li><b>${sb(h.at)}</b> ${esc(h.by)} (${esc(T(h.role))}) – ${esc(T(h.action))}${h.status ? " → " + esc(T(h.status)) : ""}${h.note ? `<div>${esc(h.note)}</div>` : ""}</li>`).join("")}</ol>
     <h5>${esc(T("Add update"))}</h5>
     <div class="grid2"><label>${esc(T("Your name"))}<input id="uBy" value="${esc(UI.op || "")}"></label>
@@ -707,6 +713,7 @@ function abnDetail(id) {
       <label>${esc(T("Due date"))}<input id="uDu" type="date" value="${esc(a.due || "")}" ${canSup() ? "" : "disabled"}></label></div>
     ${canSup() ? "" : `<small class="muted">${esc(T("Status changes need the Production Supervisor or Engineer role. Operators can add notes and escalate."))}</small>`}
     <button class="btn main block" id="uSave">${esc(T("Save update"))}</button></div>`, b => {
+    bindWl(b);
     $("#uSave", b).onclick = async () => {
       const by = $("#uBy", b).value.trim(), st = $("#uSt", b).value, es = $("#uEs", b).value, note = $("#uNote", b).value.trim();
       const ow = $("#uOw", b).value.trim(), du = $("#uDu", b).value, owCh = canSup() && (ow !== (a.owner || "") || du !== (a.due || ""));
@@ -719,6 +726,96 @@ function abnDetail(id) {
       await LIB.put("abn", a); UI.op = by; closeModal(); toast("Saved", "ok"); render();
     };
   }, true); })();
+}
+
+/* ---------------- link to the Work Log: operator detects (CILT) -> team analyses (Work Log 3C / A3) -> standard updated ----------------
+   Hand-off: one-shot record in localStorage "wl.handoff", read and removed by the Work Log at ../index.html#handoff.
+   Back-link: the Work Log writes localStorage "cilt.links" = [{abnId, analysisId, type, status, at}]. This app only reads it
+   and adds one note per analysis to the abnormality history (append-only, like every other update). */
+const WL_HANDOFF = "wl.handoff", WL_LINKS = "cilt.links", WL_TYPES = ["JDI", "3C", "A3", "Kaizen", "DMAIC", "SMED"], WL_ST = { draft: "Draft", done: "Sheet complete", closed: "Closed" };
+let WLC = { raw: null, l: [] };
+function wlLinks() {
+  let raw = ""; try { raw = localStorage.getItem(WL_LINKS) || ""; } catch (e) {}
+  if (raw === WLC.raw) return WLC.l;
+  let l = []; try { l = JSON.parse(raw || "[]"); } catch (e) { l = []; }
+  WLC = { raw, l: (Array.isArray(l) ? l : []).slice(-500).filter(x => isObj(x) && /^ABN-\d{4}-\d{1,6}$/.test(x.abnId || "") && /^AN-[\w-]{1,40}$/.test(x.analysisId || "") && WL_TYPES.includes(x.type))
+    .map(x => ({ abnId: x.abnId, analysisId: x.analysisId, type: x.type, status: WL_ST[x.status] ? x.status : "draft", at: typeof x.at === "string" && !isNaN(new Date(x.at)) ? x.at : "" })) };
+  return WLC.l;
+}
+const wlLinkOf = id => { const l = wlLinks().filter(x => x.abnId === id); return l.filter(x => x.status !== "closed").pop() || l.pop() || null; };
+/* suggested method: Low / Medium first time -> 3C; High / Critical, the same point again, or a safety / GMP impact -> A3 */
+function wlSuggest(a) {
+  const same = ABNS.filter(x => x.id !== a.id && x.machineId === a.machineId && (a.pointId ? x.pointId === a.pointId : !!a.zoneId && x.zoneId === a.zoneId && !x.pointId)).length;
+  const txt = [a.desc, a.immediate, a.comments].join(" ");
+  const gate = a.category === "Safety" || /^Unsafe/.test(a.tpmType || "") || /\b(safety|injur\w*|hazard\w*|unsafe)\b/i.test(txt) ? "safety"
+    : a.tpmType === "Contamination source" || /\b(contaminat\w*|foreign (matter|body|particles?)|GMP|deviation)\b/i.test(txt) ? "gmp" : "";
+  const why = [];
+  if (/^(High|Critical)$/.test(a.severity)) why.push("sev");
+  if (same) why.push("rep");
+  if (gate) why.push(gate === "safety" ? "gate_s" : "gate_q");
+  const m = why.length ? "A3" : "3C"; if (!why.length) why.push("low");
+  return { m, why, same, gate };
+}
+function shrinkData(src, max) {
+  return new Promise(res => { const i = new Image(); i.onload = () => { try {
+    const k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.78)); } catch (e) { res(""); } };
+    i.onerror = () => res(""); i.src = src; });
+}
+function wlBtn(a, size) {
+  const ln = wlLinkOf(a.id), s = wlSuggest(a);
+  return ln ? `<button type="button" class="btn ghost ${size} wlbtn" data-wl="${esc(a.id)}">${esc(T("Open analysis in Work Log"))} · <bdi dir="ltr">${esc(ln.type)}</bdi></button>`
+    : `<button type="button" class="btn main ${size} wlbtn" data-wl="${esc(a.id)}">${esc(T("Analyse in Work Log"))} · <bdi dir="ltr">${esc(s.m)}</bdi></button>`;
+}
+function wlBadge(a) { const ln = wlLinkOf(a.id); return ln ? `<span class="wlbadge"><b>${esc(ln.type)}</b> <bdi dir="ltr">${esc(ln.analysisId)}</bdi> · ${esc(T(WL_ST[ln.status]))}</span>` : ""; }
+function bindWl(root) { $$("[data-wl]", root).forEach(b => b.onclick = ev => { ev.stopPropagation(); toWorkLog(b.dataset.wl, b); }); }
+function loopHtml(a) {
+  const ln = wlLinkOf(a.id), s2 = ln ? (ln.status === "draft" ? "cur" : "done") : "", s3 = (ln && ln.status === "closed") || /^(Resolved|Closed)$/.test(a.status) ? "done" : "";
+  return `<div class="loop"><div class="done"><b>1</b><span>${esc(T("Detected by the operator"))}<small>CILT · ${sb(a.at)}</small></span></div>
+    <div class="${s2}"><b>2</b><span>${esc(T("Analysed by the team"))}<small>${ln ? `Work Log · ${esc(ln.type)} <bdi dir="ltr">${esc(ln.analysisId)}</bdi> · ${esc(T(WL_ST[ln.status]))}` : esc(T("Not started yet"))}</small></span></div>
+    <div class="${s3}"><b>3</b><span>${esc(T("Standard updated"))}<small>${esc(T(s3 ? "Done" : "Pending"))}</small></span></div></div>`;
+}
+async function toWorkLog(id, btn) {
+  const a = ABNS.find(x => x.id === id); if (!a) return;
+  const ln = wlLinkOf(id);
+  if (ln) { location.href = "../index.html#an=" + encodeURIComponent(ln.analysisId); return; }
+  if (btn) btn.disabled = true;
+  const s = wlSuggest(a);
+  const rec = { v: 1, src: "cilt", at: Date.now(), method: s.m, why: s.why, same: s.same, gate: s.gate, photo: "",
+    abn: { id: a.id, machineId: a.machineId, machine: a.machineName || "", zoneId: a.zoneId || "", zone: a.zoneName || "", pointId: a.pointId || "", point: a.pointTitle || "", cat: CATS[a.cat] ? a.cat : "",
+      category: a.category || "", severity: a.severity, desc: a.desc, immediate: a.immediate || "", operator: a.operator || "", shift: a.shift || "", at: a.at, tpmType: a.tpmType || "", dept: a.dept || "" } };
+  for (const p of a.photos || []) { const d = await photoUrl(p); if (d) { rec.photo = await shrinkData(d, 1000); if (rec.photo) break; } }
+  let warn = "";
+  try { localStorage.setItem(WL_HANDOFF, JSON.stringify(rec)); }
+  catch (e) { rec.photo = ""; try { localStorage.setItem(WL_HANDOFF, JSON.stringify(rec)); warn = "The photo was too large to hand over, so it was left out."; } catch (e2) { if (btn) btn.disabled = false; return toast("Could not open the Work Log: the browser storage is full.", "bad"); } }
+  if (warn) { toast(warn, "bad"); await new Promise(r => setTimeout(r, 1800)); }
+  location.href = "../index.html#handoff";
+}
+/* note the Work Log analysis in the abnormality history once (append-only) */
+async function wlSync() {
+  let n = 0;
+  for (const ln of wlLinks()) {
+    const a = ABNS.find(x => x.id === ln.abnId); if (!a) continue;
+    const key = ln.analysisId + "|" + ln.type; if (a.history.some(h => h.link === key)) continue;
+    a.history.push({ at: ln.at || new Date().toISOString(), by: "Work Log", role: "Problem solving", action: "Analysis opened in the Work Log", status: "", note: ln.type + " " + ln.analysisId, link: key });
+    try { await LIB.put("abn", a); n++; } catch (e) {}
+  }
+  return n;
+}
+function wlWatch() {
+  let last = "";
+  const chk = async () => { let cur = ""; try { cur = localStorage.getItem(WL_LINKS) || ""; } catch (e) {} if (cur === last) return; last = cur; await wlSync();
+    if (!$("#modal").classList.contains("show") && (VIEW === "abn" || VIEW === "rep")) render(); };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") chk(); });
+  window.addEventListener("focus", chk); window.addEventListener("pageshow", chk);
+  window.addEventListener("storage", e => { if (e.key === WL_LINKS) chk(); });
+  try { last = localStorage.getItem(WL_LINKS) || ""; } catch (e) {}
+}
+/* ../cilt/#abn=ABN-... opens that abnormality (link back from the Work Log) */
+function openFromHash() {
+  const m = /^#abn=(ABN-\d{4}-\d{1,6})$/.exec(decodeURIComponent(location.hash || "")); if (!m) return;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  if (ABNS.some(a => a.id === m[1])) { VIEW = "abn"; render(); abnDetail(m[1]); }
 }
 
 /* ---------------- reports (section 5 + 6) ---------------- */
@@ -751,7 +848,7 @@ function reportHtml(e) {
       ${img ? `<img class="rzimg" src="${esc(img)}">` : ""}
       <div class="tw"><table class="tbl"><thead><tr><th>${esc(T("ID"))}</th><th>${esc(T("Checkpoint"))}</th><th>${esc(T("Result"))}</th><th>${esc(T("Operator comments"))}</th><th>${esc(T("Photos"))}</th></tr></thead><tbody>${byCat}</tbody></table></div></div>`;
   }).join("");
-  const abnRows = abns.map(a => `<tr class="sev-${a.severity}"><td>${esc(a.id)}</td><td>${esc(a.zoneId)}</td><td>${esc(a.desc)}</td><td><b>${esc(T(a.severity))}</b></td><td>${esc(T(a.dept))}</td><td>${esc(T(a.status))}</td><td>${esc(a.action || a.immediate || "")}</td><td>${(a.photos || []).map(id => `<img class="th" src="${esc(PHOTO_CACHE[id] || "")}">`).join("")}</td></tr>`).join("");
+  const abnRows = abns.map(a => `<tr class="sev-${a.severity}"><td>${esc(a.id)}<div class="noprint">${wlBtn(a, "sm")}</div></td><td>${esc(a.zoneId)}</td><td>${esc(a.desc)}</td><td><b>${esc(T(a.severity))}</b></td><td>${esc(T(a.dept))}</td><td>${esc(T(a.status))}</td><td>${esc(a.action || a.immediate || "")}</td><td>${(a.photos || []).map(id => `<img class="th" src="${esc(PHOTO_CACHE[id] || "")}">`).join("")}</td></tr>`).join("");
   return `<div class="report">
   <header class="rh"><div><b>SERVIER</b><span>${esc(CFG.initiative || "")}</span></div><h1>${esc(T("Digital CILT Execution Report"))}</h1><div class="rid">${esc(e.id)}</div></header>
   <h3>A. ${esc(T("Execution summary"))}</h3>
@@ -789,6 +886,7 @@ async function renderReport(v, e) {
   $("#rX", v).onclick = () => LIB.download(execXlsx(e), fileBase(e) + ".xlsx");
   $("#rCsv", v).onclick = () => { const x = execRows(e); LIB.download(LIB.csv(x.head, x.rows), fileBase(e) + ".csv"); };
   $("#rMail", v).onclick = () => emailDialog(e);
+  bindWl(v);
 }
 const fileBase = e => `CILT_${e.machine.id}_${e.date}_${e.id.slice(-4)}`;
 function execRows(e) {

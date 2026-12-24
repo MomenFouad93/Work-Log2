@@ -66,10 +66,10 @@ function initials(n){return String(n||"").trim().split(/\s+/).map(w=>w[0]||"").j
 
 /* ---------- storage ---------- */
 const ANS=()=>(S.analyses=S.analyses||[]);
-function anSave(){const i=ANS().findIndex(x=>x.id===AD.id);AD.updated=new Date().toISOString();if(i>=0)ANS()[i]=AD;else ANS().push(AD);save()}
+function anSave(){const i=ANS().findIndex(x=>x.id===AD.id);AD.updated=new Date().toISOString();if(i>=0)ANS()[i]=AD;else ANS().push(AD);save();if(AD.cilt)ciltLinksSync()}
 function anOf(entryId){return ANS().filter(a=>a.entryId===entryId)}
 function cleanAnalysis(a){const o=cleanAnalysis0(a);if(!o)return o;const d=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:"";
-  o.opened=d(a.opened)||o.date;o.closedOn=d(a.closedOn);if(TYPES.includes(a.esc))o.esc=a.esc;o.d6=Array.isArray(a.d6)?a.d6.filter(k=>METH.D6.includes(k)).slice(0,6):[];if(a.from&&/^AN-[\w-]{1,40}$/.test(String(a.from)))o.from=String(a.from);return o}
+  o.opened=d(a.opened)||o.date;o.closedOn=d(a.closedOn);if(TYPES.includes(a.esc))o.esc=a.esc;o.d6=Array.isArray(a.d6)?a.d6.filter(k=>METH.D6.includes(k)).slice(0,6):[];if(a.from&&/^AN-[\w-]{1,40}$/.test(String(a.from)))o.from=String(a.from);const ci=cleanCilt(a.cilt);if(ci)o.cilt=ci;const ph=cleanPh(a.photos);if(ph.length)o.photos=ph;return o}
 function cleanAnalysis0(a){
   if(!a||typeof a!=="object"||!/^AN-/.test(String(a.id||""))||!TYPES.includes(a.type))return null;
   const b=blankData(a.type),d=a.data||{};
@@ -111,7 +111,7 @@ function startAnalysis(type,entry,tri,src){
   const p=S.profile||{};setOwner(AD,p);
   if(e&&AD.data.jdi)AD.data.jdi.problem=String(e.desc||e.title||"").slice(0,800);
   if(e&&AD.data.dm)AD.data.dm.problem=String(e.desc||e.title||"").slice(0,800);
-  if(src){AD.from=src.id;AD.title=src.title;AD.machine=src.machine;AD.cat=src.cat||AD.cat;const tx=srcText(src).slice(0,1200);
+  if(src){AD.from=src.id;AD.title=src.title;AD.machine=src.machine;AD.cat=src.cat||AD.cat;if(src.cilt){AD.cilt=Object.assign({},src.cilt,{linked:new Date().toISOString()});if(src.photos)AD.photos=src.photos.slice()}const tx=srcText(src).slice(0,1200);
     if(type==="DMAIC"){AD.data.dm.problem=tx;if(src.data&&src.data.a3)AD.data.dm.causes=src.data.a3.root_cause||""}else if(tx)AD.iv.sym={t:tx.slice(0,800)}}
   openWizard(AD,0);
 }
@@ -165,7 +165,7 @@ function renderStep(){
   $("#anStepName").textContent=T2(`خطوة ${anStep+1} من ${st.length}: `,`Step ${anStep+1} of ${st.length}: `)+st[anStep][0]();
   const keep=$("#anBody").scrollTop,same=renderStep.last===AD.id+"|"+anStep;renderStep.last=AD.id+"|"+anStep;
   const d6row=anStep===0?`<div class="d6row"><span>${T2("الفجوة في الـ6D:","6D gap:")}</span>${METH.D6.map(k=>`<button type="button" data-d6="${k}" class="${(AD.d6||[]).includes(k)?"on":""}" style="--c:${METH.D6C[k]}">${esc(METH.d6name(k))}</button>`).join("")}</div>`:"";
-  $("#anBody").innerHTML=(window.METH?METH.banner(AD):"")+d6row+st[anStep][1]();bindBody();
+  $("#anBody").innerHTML=ciltBanner(AD)+(window.METH?METH.banner(AD):"")+d6row+st[anStep][1]();bindBody();bindCilt($("#anBody"),AD);
   $$("#anBody [data-d6]").forEach(b=>b.onclick=()=>{const l=AD.d6=AD.d6||[],k=b.dataset.d6,i=l.indexOf(k);if(i<0)l.push(k);else l.splice(i,1);b.classList.toggle("on")});
   const rr=()=>{renderStep()};
   if(anStep===0&&window.COACH&&coached())COACH.bindInterview($("#anBody"),AD,rr);
@@ -365,14 +365,14 @@ function openView(A,readonly){VA=A;const meta=A.example?`<div class="hint" style
   $("#anVTitle").textContent=A.type+" | "+(A.title||"");
   const nx=METH.NEXT[A.type],ctl=A.example?"":A.closedOn?`<div class="chips" style="margin:6px 0"><button type="button" id="anVReopen">${T2("افتحه تاني","Reopen")}</button></div>`
     :`<div class="chips" style="margin:6px 0"><button type="button" id="anVOk">${T2("✓ المشكلة اختفت: اقفل","✓ Problem gone: close")}</button>${nx?`<button type="button" id="anVEsc">${T2("ما اختفتش: صعّد لـ ","Not gone: escalate to ")+(nx==="DMAIC"?T2("DMAIC أو Project management","DMAIC or project management"):nx)}</button>`:""}</div>`;
-  $("#anVMeta").innerHTML=meta+(A.example?"":METH.banner(A,true))+ctl;bindVMeta(A);
+  $("#anVMeta").innerHTML=meta+ciltBanner(A,true)+(A.example?"":METH.banner(A,true))+ctl;bindVMeta(A);bindCilt($("#anVMeta"),A,true);
   $("#anVXlsx").style.display=A.type==="JDI"||A.type==="DMAIC"?"none":"";
   $("#anVEdit").style.display=A.example?"none":"";$("#anVCopy").style.display=A.example?"":"none";$("#anVDel").style.display=A.example?"none":"";
   const sh=$("#anSheet");if(A.example)sh.setAttribute("data-tr","1");else sh.removeAttribute("data-tr");sh.innerHTML=sheetHtml(A);$("#anView").classList.add("show");vz=fitZ();applyZoom()}
 /* fit the 1000 px sheet to the width the viewer has (laptop, iPad either way, phone) */
 function fitZ(){const sc=$("#anScroll"),w=(sc&&sc.clientWidth||window.innerWidth)-16;return Math.max(0.3,Math.min(1.25,Math.floor(w/1000*1000)/1000))}
 window.addEventListener("resize",()=>{if($("#anView").classList.contains("show")){vz=fitZ();applyZoom()}});
-function putAn(A){A.updated=new Date().toISOString();const i=ANS().findIndex(x=>x.id===A.id);if(i>=0)ANS()[i]=A;save();renderAn()}
+function putAn(A){A.updated=new Date().toISOString();const i=ANS().findIndex(x=>x.id===A.id);if(i>=0)ANS()[i]=A;save();if(A.cilt)ciltLinksSync();renderAn()}
 function bindVMeta(A){
   const ok=$("#anVOk"),es=$("#anVEsc"),ro=$("#anVReopen");
   if(ok)ok.onclick=()=>{if(A.type==="JDI"&&A.data.jdi.effective==="no"){toast(T2("انت كاتب إن المشكلة ما اختفتش. صعّدها لـ 3C","You noted the problem is not gone. Escalate to 3C"));return}
@@ -386,7 +386,9 @@ $("#anZin").onclick=()=>{vz=Math.min(1.6,vz+0.15);applyZoom()};$("#anZout").oncl
 $("#anVClose").onclick=()=>$("#anView").classList.remove("show");
 $("#anVPrint").onclick=()=>{const z=$("#anSheet").style.zoom;$("#anSheet").style.zoom=1;window.print();$("#anSheet").style.zoom=z};
 $("#anVEdit").onclick=()=>{$("#anView").classList.remove("show");openWizard(VA,AD&&AD.id===VA.id&&anStep>1?anStep:VA.type==="SMED"?1:2)};
-$("#anVDel").onclick=()=>{if(!confirm(tr("تمسح التحليل ده؟")))return;S.analyses=ANS().filter(x=>x.id!==VA.id);save();$("#anView").classList.remove("show");renderAn();toast("اتمسح")};
+$("#anVDel").onclick=()=>{if(!confirm(tr("تمسح التحليل ده؟")))return;S.analyses=ANS().filter(x=>x.id!==VA.id);save();if(VA.cilt)ciltLinksSync();
+  const keep=new Set(ANS().concat(S.entries||[]).flatMap(x=>x.photos||[])),gone=(VA.photos||[]).filter(x=>!keep.has(x));if(gone.length&&window.WLP)WLP.del(gone); /* photo blobs no other record uses */
+  $("#anView").classList.remove("show");renderAn();toast("اتمسح")};
 $("#anVCopy").onclick=()=>{const c=JSON.parse(JSON.stringify(VA));delete c.example;c.id=uid();c.entryId=null;c.status="draft";c.note=undefined;c.opened=today();c.closedOn="";c.title=VA.title+" (copy)";const k=cleanAnalysis(c);if(!k)return toast("تعذّر النسخ");AD=k;anSave();$("#anView").classList.remove("show");openWizard(AD,2);toast("اتنسخ لتحليلاتي. عدّل عليه")};
 $("#anVXlsx").onclick=async()=>{try{toast("بجهّز ملف Excel...");const b=await exportAnalysisXlsx(VA);await shareBlob(b,`${VA.type}_${(VA.title||"analysis").replace(/[^\p{L}\p{N}]+/gu,"_").replace(/^_+|_+$/g,"").slice(0,30)}_${today()}.xlsx`,"تحليل "+VA.type)}catch(e){console.error(e);toast("ملف Excel ماطلعش. ممكن تعمل طباعة PDF بدله")}};
 
@@ -525,7 +527,7 @@ async function exportAnalysisXlsx(A){
 
 /* ---------- list tab ---------- */
 function anCard(a){
-  return `<div class="item" data-an="${esc(a.id)}" style="border-inline-start-color:${TCOL[a.type]||"#F55B41"}"><div class="top"><span>${esc(a.date||"")}</span><span><b>${a.type}</b>${a.example?" · مثال":""}${a.status==="draft"?" · مسودة":""}</span></div>${a.example?"":`<div style="margin:2px 0">${METH.badge(a)} ${METH.d6dots(a)}</div>`}<div class="ti" dir="auto">${esc((!isEN()&&a.title_ar)||(window.I18N&&I18N.isDict()?I18N.fr(a.title||""):a.title)||a.title_ar||"")}</div><div><span class="chip">${esc(a.machine||"")}</span></div></div>`;
+  return `<div class="item" data-an="${esc(a.id)}" style="border-inline-start-color:${TCOL[a.type]||"#F55B41"}"><div class="top"><span>${esc(a.date||"")}</span><span>${a.cilt?'<i class="cb-tag">CILT</i> ':""}<b>${a.type}</b>${a.example?" · مثال":""}${a.status==="draft"?" · مسودة":""}</span></div>${a.example?"":`<div style="margin:2px 0">${METH.badge(a)} ${METH.d6dots(a)}</div>`}<div class="ti" dir="auto">${esc((!isEN()&&a.title_ar)||(window.I18N&&I18N.isDict()?I18N.fr(a.title||""):a.title)||a.title_ar||"")}</div><div><span class="chip">${esc(a.machine||"")}</span></div></div>`;
 }
 /* ---------- filter and sort my analyses ---------- */
 const FK="wl.anF";let FLT={};try{FLT=JSON.parse(localStorage.getItem(FK)||"{}")||{}}catch(e){FLT={}}
@@ -599,13 +601,96 @@ function chooseType(entry){
 }
 $("#anChooseClose").onclick=()=>$("#anChoose").classList.remove("show");
 $("#anNew").onclick=()=>{ASS={};chooseType(null)};
+/* ---------- CILT link: operator detects (CILT) -> team analyses (here) -> standard updated ----------
+   CILT (../cilt/) leaves a one-shot record in localStorage "wl.handoff" and opens index.html#handoff. It is read once,
+   removed, ignored when older than 10 minutes, validated, and turned into a prefilled 3C / A3 with the photo.
+   Back-link: localStorage "cilt.links" lists {abnId, analysisId, type, status, at}; CILT only reads it. CILT's own database is never touched here. */
+const HK="wl.handoff",LK="cilt.links",H_AGE=10*60e3,SEVS=["Low","Medium","High","Critical"],ACATS=["Mechanical","Electrical","Pneumatic","Lubrication","Cleaning","Safety","Instrumentation","Operational","Other"],WHYK=["sev","rep","gate_s","gate_q","low"];
+const cs=(v,n)=>typeof v==="string"?v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g," ").trim().slice(0,n):"";
+const cleanPh=a=>Array.isArray(a)?a.filter(x=>typeof x==="string"&&/^ph-[a-z0-9-]{4,40}$/.test(x)).slice(0,6):[];
+function cleanCilt(c){if(!c||typeof c!=="object"||!/^ABN-\d{4}-\d{1,6}$/.test(String(c.abn||"")))return null;const iso=v=>/^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/.test(String(v||""))?String(v):"";
+  return{abn:String(c.abn),machine:cs(c.machine,80),machId:cs(c.machId,40),zone:cs(c.zone,120),point:cs(c.point,160),cat:["C","I","L","T"].includes(c.cat)?c.cat:"",category:ACATS.includes(c.category)?c.category:"Other",
+    sev:SEVS.includes(c.sev)?c.sev:"Medium",op:cs(c.op,60),shift:cs(c.shift,30),at:iso(c.at),sug:["3C","A3"].includes(c.sug)?c.sug:"3C",why:Array.isArray(c.why)?[...new Set(c.why.filter(x=>WHYK.includes(x)))]:[],
+    same:Math.max(0,Math.min(99,parseInt(c.same,10)||0)),gate:["safety","gmp"].includes(c.gate)?c.gate:"",linked:iso(c.linked)}}
+const dateOf=v=>{const d=new Date(v);if(isNaN(d))return /^\d{4}-\d{2}-\d{2}/.test(String(v||""))?String(v).slice(0,10):"";const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
+const SEV_T={Low:"قليلة",Medium:"متوسطة",High:"عالية",Critical:"حرجة"};
+const CAT_T={Mechanical:"ميكانيكا",Electrical:"كهرباء",Pneumatic:"هوا مضغوط",Lubrication:"تزييت",Cleaning:"تنضيف",Safety:"سلامة",Instrumentation:"أجهزة قياس",Operational:"تشغيل",Other:"حاجة تانية"};
+const CHK={C:["التنضيف","cleaning"],I:["الفحص","inspection"],L:["التزييت","lubrication"],T:["الربط","tightening"]};
+const WHY_T={sev:["الخطورة عالية أو حرجة","High or critical severity"],rep:["اتسجلت قبل كده على نفس النقطة","Already reported at the same checkpoint"],
+  gate_s:["فيها أثر على السلامة: أمّن المكان وبلّغ Event الأول (EHS)","Safety impact: make it safe and report the Event first (EHS)"],
+  gate_q:["فيها أثر GMP: افتح DRF واتبع الـQuality process الأول","GMP impact: open a DRF and follow the Quality process first"],
+  low:["خطورة قليلة أو متوسطة وأول مرة: 3C سريع يكفي","Low or medium severity, first time: a quick 3C is enough"]};
+const CO=()=>{const l=window.I18N&&I18N.lang();return l==="fr"?" : ":l==="zh"?"：":": "};
+function ciltBanner(A,view){const c=A&&A.cilt;if(!c)return "";const ph=(A.photos||[])[0];
+  const meth=["3C","A3"].includes(A.type)&&!view?`<div class="cb-m"><span>${T2("الطريقة","Method")}${CO().trimEnd()}</span>${["3C","A3"].map(t=>`<button type="button" data-cm="${t}" class="${A.type===t?"on":""}">${c.sug===t?T2(t+" (مقترح)",t+" (suggested)"):t}</button>`).join("")}</div>`:"";
+  return `<div class="cilt-b"><div class="cb-h"><i class="cb-tag">CILT</i><b>${T2("جاية من ملاحظة CILT","From CILT abnormality")}</b><bdi class="noTr" dir="ltr">${esc(c.abn)}</bdi><a class="cb-link" href="../cilt/#abn=${encodeURIComponent(c.abn)}">${T2("افتحها في CILT","Open in CILT")} ↗</a></div>
+    <div class="cb-row">${ph?`<button type="button" class="cb-phb" data-cph="${esc(ph)}" aria-label="${T2("صورة","Photo")}"><img alt=""></button>`:""}<div class="cb-txt">
+      <div class="noTr" dir="auto"><b>${esc(c.machine)}</b>${c.zone?" · "+esc(c.zone):""}${c.point?" · "+esc(c.point):""}</div>
+      <div><span class="cb-sev s-${c.sev}">${T2("الخطورة: "+SEV_T[c.sev],"Severity: "+c.sev)}</span> · <span>${T2("النوع: "+CAT_T[c.category],"Type: "+c.category)}</span>${c.cat?` · <span>${T2("اتلقت أثناء "+CHK[c.cat][0],"Found during "+CHK[c.cat][1])}</span>`:""}</div>
+      <div><span>${T2("اكتشفها","Detected by")}</span>${CO()}<span class="noTr" dir="auto">${esc(c.op)}</span>${c.at?` · <bdi dir="ltr">${esc(dmy(dateOf(c.at)))}</bdi>`:""}</div></div></div>
+    ${meth}${c.why.length?`<ul class="cb-why">${c.why.map(k=>`<li class="${/^gate/.test(k)?"gate":""}">${T2(WHY_T[k][0],WHY_T[k][1])}${k==="rep"&&c.same?` <bdi dir="ltr">(×${c.same+1})</bdi>`:""}</li>`).join("")}</ul>`:""}</div>`}
+function bindCilt(root,A,view){if(!root||!A||!A.cilt)return;
+  $$("[data-cph]",root).forEach(b=>{const id=b.dataset.cph;if(window.WLP)WLP.url(id).then(u=>{const im=b.querySelector("img");if(u&&im)im.src=u;else b.remove()});b.onclick=()=>{if(window.WLP)WLP.view([id],0)}});
+  if(view)return;
+  $$("[data-cm]",root).forEach(b=>b.onclick=()=>{const t=b.dataset.cm;if(t===AD.type)return;
+    if(anStep>1){switchTool(t);if(AD.type===t){fillFromCilt(AD);anSave();renderStep()}return}
+    if(window.COACH)COACH.stopMic();AD.type=t;AD.data=blankData(t);setOwner(AD,S.profile||{});if(AD.cz){delete AD.cz.pc;delete AD.cz.pk}fillFromCilt(AD);anSave();anStep=0;renderStep();toast(T2("اتحوّل لـ","Switched to ")+t)})}
+/* the sheet fields the CILT record already answers (only empty ones) */
+function fillFromCilt(A){const c=A.cilt;if(!c)return;const d=A.data,iv=A.iv||{},desc=(iv.sym&&iv.sym.t)||A.title||"",fix=(iv.fix&&iv.fix.t)||"",en=isEN();
+  const where=[c.machine,c.zone,c.point].filter(Boolean).join(", "),det=en?`CILT ${CHK[c.cat]?CHK[c.cat][1]+" ":""}check: ${c.op} (${c.abn})`:`CILT${CHK[c.cat]?" ("+CHK[c.cat][0]+")":""}: ${c.op} (${c.abn})`;
+  const set=(o,k,v)=>{if(o&&v&&!String(o[k]||"").trim())o[k]=v};
+  if(d.a3){set(d.a3,"what",desc);set(d.a3,"who",c.op);set(d.a3,"where",where);set(d.a3,"when_date",dateOf(c.at));set(d.a3,"when_time",c.shift);set(d.a3,"how_know",det);if(!d.a3.impact.length)d.a3.impact=[c.gate==="safety"?"S":"Q"]}
+  if(d.c3){set(d.c3,"concern",desc+(where?"\n"+(en?"Where: ":"فين: ")+where:""));set(d.c3,"containment",fix)}
+  if(d.jdi){set(d.jdi,"problem",desc);set(d.jdi,"gemba",where)}
+  if(d.dm)set(d.dm,"problem",desc)}
+/* CILT machine name -> the Work Log machine list (exact name, else the machine sharing 2+ name words with no tie), else free text */
+function matchMachine(name,id){const N=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),STOP=new Set(["line","machine","the","and","with"]);
+  const ms=machines(),src=N(name+" "+id),toks=new Set(src.split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w)));
+  const ex=ms.find(m=>N(m.name)===N(name));if(ex)return ex.name;
+  let best=null,bs=0,tie=false;
+  for(const m of ms){const hit=N(m.name).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w)&&toks.has(w)).length;if(hit<2)continue;if(hit>bs){bs=hit;best=m;tie=false}else if(hit===bs)tie=true}
+  return best&&!tie?best.name:""}
+function ciltLinksSync(){try{const l=ANS().filter(a=>a.cilt).map(a=>({abnId:a.cilt.abn,analysisId:a.id,type:a.type,status:a.closedOn?(a.esc?"done":"closed"):a.status==="done"?"done":"draft",at:a.cilt.linked||""}));
+  const cur=localStorage.getItem(LK),nx=JSON.stringify(l);if((l.length||cur)&&cur!==nx)localStorage.setItem(LK,nx)}catch(e){}}
+function readHandoff(){let raw=null;try{raw=localStorage.getItem(HK);localStorage.removeItem(HK)}catch(e){}if(!raw)return null;let h;try{h=JSON.parse(raw)}catch(e){return{bad:1}}
+  if(!h||typeof h!=="object"||h.src!=="cilt"||!h.abn||typeof h.abn!=="object")return{bad:1};
+  const age=Date.now()-(+h.at||0);if(!(age>=-60e3&&age<=H_AGE))return{stale:1};
+  const a=h.abn,c=cleanCilt({abn:a.id,machine:a.machine,machId:a.machineId,zone:[a.zoneId,a.zone].map(x=>cs(x,80)).filter(Boolean).join(" "),point:[a.pointId,a.point].map(x=>cs(x,120)).filter(Boolean).join(" "),cat:a.cat,category:a.category,
+    sev:a.severity,op:a.operator,shift:a.shift,at:a.at,sug:h.method,why:h.why,same:h.same,gate:h.gate,linked:new Date().toISOString()});
+  const desc=cs(a.desc,1500);if(!c||!desc)return{bad:1};
+  const photo=typeof h.photo==="string"&&h.photo.length<4e6&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(h.photo)?h.photo:"";
+  return{c,desc,fix:cs(a.immediate,500),photo}}
+async function runHandoff(){const r=readHandoff();if(!r)return;
+  if(r.stale){toast(T2("النقل من CILT أقدم من 10 دقايق فاتلغى. اضغط الزرار في CILT تاني.","The hand-over from CILT is older than 10 minutes and was ignored. Tap the button in CILT again."));return}
+  if(r.bad){toast(T2("بيانات CILT مش سليمة. افتحها تاني من CILT.","The CILT data could not be read. Open it again from CILT."));return}
+  const c=r.c;if(typeof switchTab==="function")switchTab("an");$$(".modal.show").forEach(m=>{if(m.id!=="gate")m.classList.remove("show")});
+  const ex=ANS().filter(a=>a.cilt&&a.cilt.abn===c.abn),ex1=ex.filter(a=>!a.closedOn).pop()||ex.pop();
+  if(ex1){openView(ex1);toast(T2("الملاحظة دي ليها تحليل بالفعل. ده هو.","This abnormality already has an analysis. Here it is."));return}
+  const pid=r.photo&&window.WLP?await WLP.addData(r.photo):null;
+  startAnalysis(c.sug,null,{tr_kind:"problem",tr_rep:c.same?(c.same>=3?"r4plus":"r2_3"):"first",tr_crit:c.gate||"none",d6:[c.gate==="safety"?"S":"Q"]});
+  AD.cilt=c;AD.title=r.desc.split(/[.;\n]/)[0].trim().slice(0,80)||c.abn;AD.machine=matchMachine(c.machine,c.machId)||c.machine;AD.date=dateOf(c.at)||today();
+  AD.iv.sym={t:r.desc.slice(0,800)};if(r.fix)AD.iv.fix={t:r.fix};if(pid)AD.photos=[pid];
+  fillFromCilt(AD);anSave();renderStep();
+  toast(T2("اتملت من CILT. راجع وكمّل","Filled in from CILT. Check it and continue"))}
+let waitGate=false;
+function ciltHash(){const h=decodeURIComponent(location.hash||""),an=/^#an=(AN-[\w-]{1,40})$/.exec(h);
+  if(h==="#handoff"||an){
+    if(!S.profile){if(!waitGate){waitGate=true;const g=$("#gGo");if(g)g.addEventListener("click",()=>setTimeout(()=>{if(S.profile)ciltHash()},60))}return}
+    try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+    if(an){const a=ANS().find(x=>x.id===an[1]);if(typeof switchTab==="function")switchTab("an");if(a)openView(a);else toast(T2("التحليل ده مش موجود على الجهاز ده","This analysis is not on this device"));return}
+    runHandoff().catch(e=>{console.error(e);toast(T2("بيانات CILT مش سليمة. افتحها تاني من CILT.","The CILT data could not be read. Open it again from CILT."))});return}
+  try{const raw=localStorage.getItem(HK);if(raw){let x=null;try{x=JSON.parse(raw)}catch(e){}if(!x||!(Date.now()-(+x.at||0)<=H_AGE))localStorage.removeItem(HK)}}catch(e){} /* never opened and stale: drop it */
+}
+window.addEventListener("hashchange",ciltHash);
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ciltHash);else setTimeout(ciltHash,0);
 /* hooks used by index.html */
 window.anAfterSave=function(entry){if((isIssue(entry)||KZ_CATS.includes(entry.category))&&!anOf(entry.id).length){$("#toast").classList.remove("show");$("#anAsk").dataset.id=entry.id;const sg=suggestType(entry);$("#anAskTxt").textContent=sg==="Kaizen"?T2(`اتسجّل. تحب توثّق "${entry.title}" كـKaizen؟`,`Logged. Document "${entry.title}" as a Kaizen?`):T2(`اتسجّل. تحب نحلل "${entry.title}"؟ ${sg==="A3"?"المشكلة كبيرة، يفضّل A3.":"3C سريع يكفي."}`,`Logged. Analyse "${entry.title}"? ${sg==="A3"?"The problem is big, A3 is recommended.":"A quick 3C is enough."}`);$("#anAsk").classList.add("show")}};
 $("#anAskYes").onclick=()=>{const e=S.entries.find(x=>x.id===$("#anAsk").dataset.id);$("#anAsk").classList.remove("show");if(e)chooseType(e)};
 $("#anAskNo").onclick=()=>$("#anAsk").classList.remove("show");
 window.anForEntry=function(id){const e=S.entries.find(x=>x.id===id);if(!e)return;const ex=anOf(id);if(ex.length)openView(ex[0]);else chooseType(e)};
 window.renderAnalyses=renderAn;
-window.anRestore=function(list){let n=0;if(!Array.isArray(list))return 0;for(const x of list){const c=cleanAnalysis(x);if(!c)continue;const i=ANS().findIndex(y=>y.id===c.id);if(i<0){ANS().push(c);n++}else if(String(c.updated)>String(ANS()[i].updated)){ANS()[i]=c;n++}}return n};
+window.anRestore=function(list){let n=0;if(!Array.isArray(list))return 0;for(const x of list){const c=cleanAnalysis(x);if(!c)continue;const i=ANS().findIndex(y=>y.id===c.id);if(i<0){ANS().push(c);n++}else if(String(c.updated)>String(ANS()[i].updated)){ANS()[i]=c;n++}}if(n)ciltLinksSync();return n};
 S.analyses=ANS().map(cleanAnalysis).filter(Boolean);
+ciltLinksSync();
 renderAn();
 })();

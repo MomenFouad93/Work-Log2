@@ -475,3 +475,19 @@ Object.assign(window.CILT_AR, {
   "Gap: value not in manual": "نقص: القيمة مش في المانيوال"
 });
 Object.assign(window.CILT_AR,{"Checkpoint ID":"رقم نقطة الفحص"});
+Object.assign(window.CILT_AR, {
+  "Analyse in Work Log": "حلّلها في «شغلي»",
+  "Open analysis in Work Log": "افتح التحليل في «شغلي»",
+  "Opens the Work Log on this device with the abnormality, its photo and the suggested method (3C or A3) already filled in.": "بيفتح تطبيق «شغلي» (Work Log) على نفس الجهاز والملاحظة وصورتها والطريقة المقترحة (3C أو A3) متعبّية جاهزة.",
+  "Detected by the operator": "اكتشفها المشغّل",
+  "Analysed by the team": "حلّلها الفريق",
+  "Standard updated": "المعيار اتحدّث",
+  "Not started yet": "لسه ما بدأش",
+  "Opens the linked analysis in the Work Log on this device.": "بيفتح التحليل المربوط بيها في «شغلي» على نفس الجهاز.",
+  "Draft": "مسودة",
+  "Sheet complete": "النموذج اكتمل",
+  "Problem solving": "حل المشكلات",
+  "Analysis opened in the Work Log": "اتفتح تحليل في «شغلي» (Work Log)",
+  "The photo was too large to hand over, so it was left out.": "الصورة كانت كبيرة على النقل، فاتبعتت من غيرها.",
+  "Could not open the Work Log: the browser storage is full.": "مش قادر أفتح «شغلي»: مساحة التخزين في المتصفح مليانة."
+});

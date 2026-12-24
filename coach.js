@@ -297,7 +297,7 @@ function interviewHtml(AD){
   else{
     const cats=AD.type==="Kaizen"?"":`<label>${T2("نوع المشكلة","Problem type")}</label><div class="chips" id="cxCat">${ISSUE.map(c=>`<button type="button" data-cat="${c}" class="${AD.cat===c?"on":""}">${esc(catAr(c))}</button>`).join("")}</div>`;
     hdr=`<label>${AD.type==="Kaizen"?T2("عنوان التحسين","Improvement title"):T2("عنوان المشكلة","Problem title")}</label><div class="mf"><input id="anTitle" dir="auto" value="${esc(AD.title)}" placeholder="${esc(AD.type==="Kaizen"?T2("مثال: تقليل وقت تغيير المنتج في بلستر خط 3","Example: cut changeover time on blister line 3"):T2("مثال: ارتفاع الرفض في فيته 3","Example: high rejects on Fette 3"))}"></div>
-    <label>${T2("الماكينة","Machine")}</label><select id="anMach"><option value="">${T2("اختار","Choose")}</option>${machines().map(m=>`<option class="noTr" value="${esc(m.name)}"${m.name===AD.machine?" selected":""}>${esc(m.name)}</option>`).join("")}</select>${cats}`;
+    <label>${T2("الماكينة","Machine")}</label><select id="anMach"><option value="">${T2("اختار","Choose")}</option>${AD.machine&&!machines().some(m=>m.name===AD.machine)?`<option class="noTr" value="${esc(AD.machine)}" selected>${esc(AD.machine)}</option>`:""}${machines().map(m=>`<option class="noTr" value="${esc(m.name)}"${m.name===AD.machine?" selected":""}>${esc(m.name)}</option>`).join("")}</select>${cats}`;
   }
   const fl=flowOf(AD,cx).map(Q).filter(Boolean);
   const n=fl.filter(q=>{const a=ans(AD,q.id);return selIds(AD,q.id).length||(a.t&&a.t.trim())||(a.v!=null&&a.v!=="")}).length;
