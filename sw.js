@@ -9,7 +9,7 @@ function timeout(p,ms){return new Promise((ok,no)=>{const t=setTimeout(()=>no(ne
 self.addEventListener("fetch",e=>{
   const req=e.request;if(req.method!=="GET")return;const u=new URL(req.url);if(u.origin!==location.origin)return;
   if(u.pathname.endsWith("/version.json"))return; /* always straight from the network */
-  if(/\/(cilt|dhikr|plant|plus)\//.test(u.pathname))return; /* separate apps in sub-folders have their own workers */
+  if(/\/(cilt|dhikr|dhikr-plus|plant|plus)\//.test(u.pathname))return; /* separate apps in sub-folders have their own workers */
   e.respondWith(caches.open(V).then(async c=>{
     if(IMG.test(u.pathname)){const hit=await c.match(req,{ignoreSearch:true});const net=fetch(req).then(r=>{if(r&&r.ok)c.put(req,r.clone());return r}).catch(()=>hit);return hit||net}
     try{const r=await timeout(fetch(req,{cache:"no-store"}),6000);if(r&&r.ok){c.put(req,r.clone());return r}throw new Error("bad")}
