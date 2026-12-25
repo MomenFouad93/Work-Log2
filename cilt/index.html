@@ -186,8 +186,21 @@ img.th{width:54px;height:54px;object-fit:cover;border-radius:4px;margin:1px}
   @page{size:A4;margin:12mm}
 }
 </style>
+<style>
+/* Cairo Digital Plant suite bar (suite-bar.js): it stays on top; language and version live there */
+#suite-bar{position:sticky;top:0}
+header.top{top:var(--suite-h,0px);padding-top:8px}
+header.top::before{display:none}
+#langBtn{display:none!important}
+.tabs{top:calc(var(--suite-h,0px) + 54px)}
+#modal{top:var(--suite-h,0px)}
+</style>
 </head>
 <body>
+<script>window.SUITE={app:{en:"Digital CILT",ar:"CILT الرقمي"},version:"cilt-v8",langs:["en","ar"],
+getLang:function(){try{return localStorage.getItem("cilt.lang")||"en"}catch(e){return "en"}}};</script>
+<script src="suite-bar.js"></script>
+<script>SuiteBar.init()</script>
 <header class="top">
   <div class="brand"><b>SERVIER</b><h1 id="appTitle">Digital Autonomous Maintenance – CILT</h1></div>
   <button class="tb" id="roleBtn">Operator</button>

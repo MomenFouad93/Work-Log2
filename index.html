@@ -227,8 +227,26 @@ dl.kv{grid-template-columns:110px 1fr}
 [dir=rtl] .ph-nav{transform:scaleX(-1)}
 .ph-nav{width:36px;height:56px;border:0;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font-size:30px;cursor:pointer}
 </style>
+<style>
+/* Cairo Digital Plant suite bar (suite-bar.js): it stays on top; language and version live there */
+#suite-bar{position:sticky;top:0}
+body{height:auto;min-height:100%} /* a 100% body would end the sticky bar and header after one screen */
+header{top:var(--suite-h,0px);padding-top:10px;border-top:0}
+#langBtn,.gate [data-lang-toggle]{display:none!important}
+@media screen{
+  .gate{top:var(--suite-h,0px)}
+  .modal{top:var(--suite-h,0px)}
+  .sheet{max-height:min(88vh,calc(100% - 8px))}
+  .mhead,.ph-bar{padding-top:10px}
+  #voxBar{top:calc(var(--suite-h,0px) + 8px)}
+}
+</style>
 </head>
 <body>
+<script>window.SUITE={app:{ar:"شغلي",en:"My Work Log",fr:"Mon journal de travail",es:"Mi registro de trabajo",pt:"Meu registro de trabalho",ru:"Мой журнал работ",zh:"我的工作日志"},version:"wl-v22",langs:["ar","en","fr","es","pt","ru","zh"],
+getLang:function(){try{return window.I18N?I18N.lang():(localStorage.getItem("wl.lang")||"ar")}catch(e){return "ar"}},setLang:function(l){if(window.I18N)I18N.setLang(l)}};</script>
+<script src="suite-bar.js"></script>
+<script>SuiteBar.init()</script>
 <header>
   <h1>شغلي<small id="who" class="noTr">Servier Egypt</small></h1>
   <button id="langBtn" data-lang-toggle type="button" class="noTr" aria-label="Language" style="background:transparent;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:13px;cursor:pointer">EN</button>
@@ -841,7 +859,7 @@ $("#gGo").onclick=()=>{const n=$("#gName").value.trim();if(!n)return toast("اك
 renderChips();renderAll();
 if(!S.profile)$("#gate").classList.add("show");
 /* ---- updates: every phone picks up a new version by itself ---- */
-const APP_V="wl-v21";
+const APP_V="wl-v22";
 try{$("#appVer").textContent="My Work Log · "+APP_V}catch(e){}
 (function(){
   if(!location.protocol.startsWith("http"))return;

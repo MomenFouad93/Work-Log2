@@ -361,7 +361,7 @@ const sheetHtml=A=>A.type==="SMED"?SMED.sheet(A):A.type==="JDI"?jdiHtml(A):A.typ
 
 /* ---------- viewer ---------- */
 let VA=null,vz=1;
-function openView(A,readonly){VA=A;const meta=A.example?`<div class="hint" style="margin:0;font-size:12px;padding:6px 10px">${esc(A.note||"")}</div>`:"";
+function openView(A,readonly){VA=A;openView.ro=readonly;const meta=A.example?`<div class="hint" style="margin:0;font-size:12px;padding:6px 10px">${esc(A.note||"")}</div>`:"";
   $("#anVTitle").textContent=A.type+" | "+(A.title||"");
   const nx=METH.NEXT[A.type],ctl=A.example?"":A.closedOn?`<div class="chips" style="margin:6px 0"><button type="button" id="anVReopen">${T2("افتحه تاني","Reopen")}</button></div>`
     :`<div class="chips" style="margin:6px 0"><button type="button" id="anVOk">${T2("✓ المشكلة اختفت: اقفل","✓ Problem gone: close")}</button>${nx?`<button type="button" id="anVEsc">${T2("ما اختفتش: صعّد لـ ","Not gone: escalate to ")+(nx==="DMAIC"?T2("DMAIC أو Project management","DMAIC or project management"):nx)}</button>`:""}</div>`;
@@ -573,6 +573,7 @@ function renderAn(){
   const mine=ANS().slice().sort((x,y)=>String(y.updated).localeCompare(String(x.updated)));
   const kzx=(((window.KB_OPEX||{}).kaizen||{}).examples||[]).filter(x=>x&&x.data&&x.data.kz).map(x=>Object.assign({},x,{data:{kz:Object.assign(blankData("Kaizen").kz,x.data.kz)}}));
   const ex=(window.SMED?[SMED.example()]:[]).concat(window.AN_EX||[],kzx);
+  renderAn.ex=ex;
   if(!$("#anMine"))return;
   const fb=$("#anFilt");if(fb){fb.innerHTML=mine.length?filterBar(mine):"";bindFilter()}
   renderList();
@@ -581,6 +582,7 @@ function renderAn(){
 }
 let TRI={},ASS={};
 function chooseType(entry){
+  chooseType.last=entry;
   const ar=METH.assess(ASS),sug=ar&&ar.m?ar.m:entry?suggestType(entry):"";
   $("#anChooseBody").innerHTML=(entry?`<div class="hint" style="background:#E8EEFB;color:#242269" dir="auto">${esc(entry.title)} · ${esc(entry.machine)}</div>`:"")
    +METH.assessHtml(ASS)
@@ -695,6 +697,13 @@ $("#anAskYes").onclick=()=>{const e=S.entries.find(x=>x.id===$("#anAsk").dataset
 $("#anAskNo").onclick=()=>$("#anAsk").classList.remove("show");
 window.anForEntry=function(id){const e=S.entries.find(x=>x.id===id);if(!e)return;const ex=anOf(id);if(ex.length)openView(ex[0]);else chooseType(e)};
 window.renderAnalyses=renderAn;
+/* language switched from the suite bar while a sheet is open: draw that sheet again in the new language */
+window.anRelang=function(){
+  const on=id=>$(id).classList.contains("show"),keep=(sel,f)=>{const el=$(sel),y=el?el.scrollTop:0;f();if(el)el.scrollTop=y};
+  try{if(on("#anWiz")&&AD)keep("#anBody",renderStep)}catch(e){console.error(e)}
+  try{if(on("#anChoose"))keep("#anChooseBody",()=>chooseType(chooseType.last||null))}catch(e){console.error(e)}
+  try{if(on("#anView")&&VA){const n=VA.example&&(renderAn.ex||[]).find(x=>x.id===VA.id);keep("#anScroll",()=>openView(n||VA,openView.ro))}}catch(e){console.error(e)}
+};
 window.anRestore=function(list){let n=0;if(!Array.isArray(list))return 0;for(const x of list){const c=cleanAnalysis(x);if(!c)continue;const i=ANS().findIndex(y=>y.id===c.id);if(i<0){ANS().push(c);n++}else if(String(c.updated)>String(ANS()[i].updated)){ANS()[i]=c;n++}}if(n)ciltLinksSync();return n};
 S.analyses=ANS().map(cleanAnalysis).filter(Boolean);
 ciltLinksSync();

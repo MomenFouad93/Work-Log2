@@ -248,7 +248,7 @@ function apply(){
   const b=document.getElementById("langBtn");if(b)b.textContent=BTN[LANG];
   document.querySelectorAll("[data-lang-set]").forEach(x=>x.classList.toggle("on",x.dataset.langSet===LANG));
 }
-function rerender(){try{if(typeof renderChips==="function")renderChips();if(typeof renderAll==="function")renderAll();if(window.renderAnalyses)renderAnalyses();if(window.renderSugg)renderSugg()}catch(e){console.error(e)}}
+function rerender(){try{if(typeof renderChips==="function")renderChips();if(typeof renderAll==="function")renderAll();if(window.renderAnalyses)renderAnalyses();if(window.renderSugg)renderSugg();if(window.anRelang)anRelang();if(window.sgRelang)sgRelang()}catch(e){console.error(e)}}
 function setLang(l){
   if(!NEXT[l])l="ar";if(l===LANG&&document.documentElement.lang===l){apply();return}
   restoreAll();LANG=l;EN=l!=="ar";useDict();

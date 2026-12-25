@@ -1,7 +1,7 @@
 /* Cairo Digital Plant service worker. Scope: this folder only. Caches are named plant-* and only those are ever deleted
    (other apps share the origin). Pages, code and JSON: network-first (no-store), cache only when offline. Images: cache-first. */
-const V = "plant-v2";
-const CORE = ["./", "index.html", "app.css", "app.js", "i18n.js", "manifest.webmanifest", "version.json",
+const V = "plant-v3";
+const CORE = ["./", "index.html", "app.css", "app.js", "i18n.js", "suite-bar.js", "manifest.webmanifest", "version.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png",
   "../logo.png", "../logo-white.png"];
 const BASE = new URL("./", self.registration.scope).pathname;            /* e.g. /Work-Log2/plant/ */

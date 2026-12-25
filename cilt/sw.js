@@ -1,8 +1,8 @@
 /* Offline cache for the CILT app (this folder only). Pages, code and data: network first with no-store, cache when offline.
    Pictures: cache first. A new worker takes over at once; old cilt- caches are removed (other apps' caches are left alone). */
-const V = "cilt-v7";
+const V = "cilt-v8";
 importScripts("data/images.js");
-const CORE = (self.CILT_IMGS || []).concat(["./", "index.html", "js/lib.js", "js/app.js", "js/i18n_ar.js", "data/machines.js", "data/example.js", "data/images.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"]);
+const CORE = (self.CILT_IMGS || []).concat(["./", "index.html", "js/lib.js", "js/app.js", "js/i18n_ar.js", "data/machines.js", "data/example.js", "data/images.js", "manifest.webmanifest", "suite-bar.js", "icon-192.png", "icon-512.png"]);
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => Promise.allSettled(CORE.map(f => fetch(f, { cache: "no-store" }).then(r => r.ok && c.put(f, r))))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => /^cilt-/.test(x) && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("message", e => { if (e.data === "skip" || (e.data && e.data.type === "skip")) self.skipWaiting(); });

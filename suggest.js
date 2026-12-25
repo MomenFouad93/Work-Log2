@@ -123,6 +123,7 @@ function open(x){
   $("#sgModal").classList.add("show");$("#sgBody").scrollTop=0;render();
 }
 window.sgOpen=open;
+window.sgRelang=function(){try{if(CUR&&$("#sgModal").classList.contains("show")){$("#sgTitle").textContent=T3("صندوق الاقتراحات","Suggestion box","Boîte à idées");render()}}catch(e){console.error(e)}}; /* language switched while the box is open */
 
 /* ---------- list + detail ---------- */
 function shareText(x){

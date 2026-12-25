@@ -3,7 +3,7 @@
    Own storage: localStorage plant.lang, plant.seen; sessionStorage plant.base, plant.updTo. */
 "use strict";
 (function () {
-  const APP_V = "plant-v2";
+  const APP_V = "plant-v3";
   const I18N = window.PLANT_I18N;
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -198,6 +198,13 @@
   });
 
   renderAll(); fetchVersions(); refreshSnap();
+
+  /* ---------- suite bar (suite-bar.js, loaded before this file): the one place for language and version ---------- */
+  if (window.SuiteBar) SuiteBar.init({
+    app: { en: "All apps", fr: "Toutes les applis", ar: "كل التطبيقات", es: "Todas las apps", pt: "Todos os apps", ru: "Все приложения", zh: "全部应用" },
+    version: APP_V, langs: CODES, getLang: () => LANG,
+    setLang: l => { if (!CODES.includes(l) || l === LANG) return; LANG = l; ls.set("plant.lang", l); renderAll(); }
+  });
 
   /* ---------- updates: every installed copy picks up a new version by itself ---------- */
   (function () {
