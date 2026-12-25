@@ -491,3 +491,10 @@ Object.assign(window.CILT_AR, {
   "The photo was too large to hand over, so it was left out.": "الصورة كانت كبيرة على النقل، فاتبعتت من غيرها.",
   "Could not open the Work Log: the browser storage is full.": "مش قادر أفتح «شغلي»: مساحة التخزين في المتصفح مليانة."
 });
+
+Object.assign(window.CILT_AR, {
+  "Packaging": "التغليف",
+  "Blister packaging machine": "ماكينة تغليف بليستر",
+  "Cartoning machine (cartoner)": "ماكينة تعبئة كرتون (Cartoner)",
+  "Servier Egypt – TPM Autonomous Maintenance (Pillar 2)": "سيرفييه مصر – الصيانة الذاتية TPM (الركيزة 2)"
+});

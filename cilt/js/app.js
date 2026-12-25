@@ -128,7 +128,7 @@ async function boot() {
   updates();
 }
 /* ---------------- updates: every installed copy picks up a new version by itself ---------------- */
-const APP_V = "cilt-v8";
+const APP_V = "cilt-v9";
 function updates() {
   if (!location.protocol.startsWith("http")) return;
   const idle = () => !$("#modal").classList.contains("show") && VIEW !== "run" && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
@@ -265,11 +265,11 @@ function dashHtml() {
   return `
   <section class="hero">
     <div class="hero-l">
-      <div class="tag">${esc(CFG.initiative || "")}</div>
+      <div class="tag">${esc(T(CFG.initiative || ""))}</div>
       <h2>${esc(m.name)} <small>${esc(m.id)}</small></h2>
       <div class="meta">
-        <span><i>${esc(T("Area"))}</i>${esc(m.area || CFG.area || "")}</span>
-        <span><i>${esc(T("Type"))}</i>${esc(m.type || "")}</span>
+        <span><i>${esc(T("Area"))}</i>${esc(T(m.area || CFG.area || ""))}</span>
+        <span><i>${esc(T("Type"))}</i>${esc(T(m.type || ""))}</span>
         <span><i>${esc(T("Model"))}</i>${esc(m.model || "")}</span>
         <span><i>${esc(T("Serial"))}</i>${esc(m.serial || "")}</span>
         <span><i>${esc(T("Operator"))}</i>${esc(e ? e.operator : "—")}</span>

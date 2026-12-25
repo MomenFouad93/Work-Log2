@@ -3,7 +3,7 @@
    Own storage: localStorage plant.lang, plant.seen; sessionStorage plant.base, plant.updTo. */
 "use strict";
 (function () {
-  const APP_V = "plant-v3";
+  const APP_V = "plant-v4";
   const I18N = window.PLANT_I18N;
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -54,7 +54,7 @@
   };
   /* each app writes its version differently: Work Log / CILT {v}, Twins / ErgoVision / Roadmap {version}, Lab {build} */
   const readVer = j => { if (!j || typeof j !== "object") return ""; const v = j.v || j.version || j.build; return typeof v === "string" || typeof v === "number" ? String(v).slice(0, 40) : ""; };
-  const showVer = v => (/^\d/.test(v) ? "v" + v : v);
+  const showVer = v => String(v);
 
   /* versions: baseline = what was seen on the previous visit (kept for this session so a reload keeps the badges) */
   let BASE = null;
