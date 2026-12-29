@@ -368,7 +368,7 @@ function openView(A,readonly){VA=A;openView.ro=readonly;const meta=A.example?`<d
   $("#anVMeta").innerHTML=meta+ciltBanner(A,true)+(A.example?"":METH.banner(A,true))+ctl;bindVMeta(A);bindCilt($("#anVMeta"),A,true);
   $("#anVXlsx").style.display=A.type==="JDI"||A.type==="DMAIC"?"none":"";
   $("#anVEdit").style.display=A.example?"none":"";$("#anVCopy").style.display=A.example?"":"none";$("#anVDel").style.display=A.example?"none":"";
-  const sh=$("#anSheet");if(A.example)sh.setAttribute("data-tr","1");else sh.removeAttribute("data-tr");sh.innerHTML=sheetHtml(A);$("#anView").classList.add("show");vz=fitZ();applyZoom()}
+  const sh=$("#anSheet");if(A.example)sh.setAttribute("data-tr","1");else sh.removeAttribute("data-tr");sh.innerHTML=sheetHtml(A);$("#anView").classList.add("show");vz=fitZ();applyZoom();if(window.plusQC)try{plusQC(A)}catch(e){console.error(e)}}
 /* fit the 1000 px sheet to the width the viewer has (laptop, iPad either way, phone) */
 function fitZ(){const sc=$("#anScroll"),w=(sc&&sc.clientWidth||window.innerWidth)-16;return Math.max(0.3,Math.min(1.25,Math.floor(w/1000*1000)/1000))}
 window.addEventListener("resize",()=>{if($("#anView").classList.contains("show")){vz=fitZ();applyZoom()}});
@@ -697,6 +697,8 @@ $("#anAskYes").onclick=()=>{const e=S.entries.find(x=>x.id===$("#anAsk").dataset
 $("#anAskNo").onclick=()=>$("#anAsk").classList.remove("show");
 window.anForEntry=function(id){const e=S.entries.find(x=>x.id===id);if(!e)return;const ex=anOf(id);if(ex.length)openView(ex[0]);else chooseType(e)};
 window.renderAnalyses=renderAn;
+/* hooks used by plus.js */
+window.anStart=startAnalysis;window.anOpenView=openView;window.anList=()=>ANS();
 /* language switched from the suite bar while a sheet is open: draw that sheet again in the new language */
 window.anRelang=function(){
   const on=id=>$(id).classList.contains("show"),keep=(sel,f)=>{const el=$(sel),y=el?el.scrollTop:0;f();if(el)el.scrollTop=y};
