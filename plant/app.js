@@ -3,7 +3,7 @@
    Own storage: localStorage plant.lang, plant.seen; sessionStorage plant.base, plant.updTo. */
 "use strict";
 (function () {
-  const APP_V = "plant-v4";
+  const APP_V = "plant-v5";
   const I18N = window.PLANT_I18N;
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

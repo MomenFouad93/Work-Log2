@@ -2,6 +2,8 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Digital CILT</title>
 <meta name="description" content="Digital Autonomous Maintenance – CILT for Körber BE4 and P4 packaging machines (TPM)">
@@ -197,7 +199,7 @@ header.top::before{display:none}
 </style>
 </head>
 <body>
-<script>window.SUITE={app:{en:"Digital CILT",ar:"CILT الرقمي"},version:"cilt-v9",langs:["en","ar"],
+<script>window.SUITE={app:{en:"Digital CILT",ar:"CILT الرقمي"},version:"cilt-v10",langs:["en","ar"],
 getLang:function(){try{return localStorage.getItem("cilt.lang")||"en"}catch(e){return "en"}}};</script>
 <script src="suite-bar.js"></script>
 <script>SuiteBar.init()</script>

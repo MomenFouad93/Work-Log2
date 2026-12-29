@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://api.openai.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>شغلي | My Work Log</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -264,7 +266,7 @@ header{top:var(--suite-h,0px);padding-top:10px;border-top:0}
 </style>
 </head>
 <body>
-<script>window.SUITE={app:{ar:"شغلي",en:"My Work Log",fr:"Mon journal de travail",es:"Mi registro de trabajo",pt:"Meu registro de trabalho",ru:"Мой журнал работ",zh:"我的工作日志"},version:"wl-v23",langs:["ar","en","fr","es","pt","ru","zh"],
+<script>window.SUITE={app:{ar:"شغلي",en:"My Work Log",fr:"Mon journal de travail",es:"Mi registro de trabajo",pt:"Meu registro de trabalho",ru:"Мой журнал работ",zh:"我的工作日志"},version:"wl-v24",langs:["ar","en","fr","es","pt","ru","zh"],
 getLang:function(){try{return window.I18N?I18N.lang():(localStorage.getItem("wl.lang")||"ar")}catch(e){return "ar"}},setLang:function(l){if(window.I18N)I18N.setLang(l)}};</script>
 <script src="suite-bar.js"></script>
 <script>SuiteBar.init()</script>
@@ -736,7 +738,7 @@ function renderLog(){
   $("#logMonth").innerHTML='<option value="">كل الشهور</option>'+monthsOf().map(m=>`<option>${m}</option>`).join("");$("#logMonth").value=cur;
   const q=norm($("#q").value),mo=$("#logMonth").value,ct=$("#logCat").value;
   const L=S.entries.filter(e=>(!mo||e.date.startsWith(mo))&&(!ct||e.category===ct)&&(!q||norm([e.title,e.desc,e.machine,e.impact,e.evidence].join(" ")).includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
-  $("#list").innerHTML=L.map(e=>`<div class="item" data-id="${esc(e.id)}"><div class="top"><span>${esc(e.date)}</span><span>${esc(e.id)}</span></div><div class="ti" dir="auto">${esc(e.title)}</div><div>${/^DEMO-/.test(e.id)?'<span class="chip demoChip">مثال</span>':""}<span class="chip">${esc(catAr(e.category))}</span><span class="chip">${esc(e.machine)}</span>${e.sav?`<span class="chip" style="background:#fde1db">${fmt(e.sav)} ج</span>`:""}${e.dt?`<span class="chip" style="background:#dff0c8">${e.dt} س</span>`:""}${(S.analyses||[]).some(a=>a.entryId===e.id)?'<span class="chip" style="background:#e5d9f7">تحليل</span>':""}${e.photos&&e.photos.length?`<span class="chip" style="background:#d3def2">📷 ${e.photos.length}</span>`:""}</div></div>`).join("")||'<div class="card center muted">لسه مفيش شغل مسجّل هنا</div>';
+  $("#list").innerHTML=L.map(e=>`<div class="item" data-id="${esc(e.id)}"><div class="top"><span>${esc(e.date)}</span><span>${esc(e.id)}</span></div><div class="ti" dir="auto">${esc(e.title)}</div><div>${/^DEMO-/.test(e.id)?'<span class="chip demoChip">مثال</span>':""}<span class="chip">${esc(catAr(e.category))}</span><span class="chip">${esc(e.machine)}</span>${e.sav?`<span class="chip" style="background:#fde1db">${fmt(e.sav)} ج</span>`:""}${e.dt?`<span class="chip" style="background:#dff0c8">${esc(e.dt)} س</span>`:""}${(S.analyses||[]).some(a=>a.entryId===e.id)?'<span class="chip" style="background:#e5d9f7">تحليل</span>':""}${e.photos&&e.photos.length?`<span class="chip" style="background:#d3def2">📷 ${+e.photos.length||0}</span>`:""}</div></div>`).join("")||'<div class="card center muted">لسه مفيش شغل مسجّل هنا</div>';
   $$("#list .item").forEach(el=>el.onclick=()=>openDetail(el.dataset.id));
 }
 let openId=null;
@@ -849,7 +851,7 @@ $("#shareBtn").onclick=async()=>{
 $("#bkBtn").onclick=async()=>{let ph={};if(window.WLP){try{ph=await WLP.backup(S.entries.concat(S.analyses||[]))}catch(e){}}const b=new Blob([JSON.stringify(Object.assign({},S,{photos:ph}))],{type:"application/json"});if(await shareBlob(b,"WorkLog_backup_"+today()+".json","نسخة احتياطية")){S.lastExport=new Date().toISOString();save();renderSettings();hints()}};
 $("#rsBtn").onclick=()=>$("#rsFile").click();
 $("#rsFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{const r=JSON.parse(await f.text());if(!r||!Array.isArray(r.entries))throw 0;
+  try{if(f.size>5e8)throw 0;const r=JSON.parse(await f.text()),before=JSON.stringify(S);if(!r||!Array.isArray(r.entries))throw 0;
     const str=v=>v==null?"":String(v),nm=v=>{v=parseFloat(v);return isFinite(v)&&v>=0?v:""};
     const have=new Map(S.entries.map(x=>[x.id,x]));let add=0;
     for(const x0 of r.entries){if(!x0||typeof x0!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(str(x0.date))||!fromIso(x0.date))continue;
@@ -857,11 +859,12 @@ $("#rsFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!
       if(!x.id||!x.title)continue;
       const old=have.get(x.id);if(old){if(old.title===x.title&&old.date===x.date)continue;x.id=newId(x.date)}
       S.entries.push(x);have.set(x.id,x);add++}
-    if(!S.profile&&r.profile)S.profile=r.profile;
+    if(!S.profile&&r.profile&&typeof r.profile==="object"&&str(r.profile.name).trim()&&typeof r.profile.name!=="object")S.profile={name:str(r.profile.name).trim().slice(0,120),role:typeof r.profile.role==="string"?r.profile.role.slice(0,80):"Technician"};
     for(const m of cleanMachines(r.machines))if(!(S.machines||[]).some(y=>y.name===m.name))(S.machines=S.machines||[]).push(m);
     if(window.WLP)await WLP.restore(r.photos);
     let an=0;if(window.anRestore)an=anRestore(r.analyses);const sgn=window.sgRestore?sgRestore(r.sg):0;if(sgn)setTimeout(()=>toast(tr("اتضاف ")+sgn+(isEN()?(window.I18N.isFR()?" idées":" "+I18N.fr("suggestions")):" اقتراح")),1600);
-    save();renderAll();toast("اتضاف "+add+" شغلانة"+(an?" و"+an+" تحليل":""))}catch(err){toast("الملف ده مش نسخة احتياطية صحيحة")}};
+    if(!save()){S=JSON.parse(before);renderAll();return} /* no room on the phone: keep what was there, do not say it was added */
+    renderAll();toast("اتضاف "+add+" شغلانة"+(an?" و"+an+" تحليل":""))}catch(err){toast("الملف ده مش نسخة احتياطية صحيحة")}};
 $("#saveProfile").onclick=()=>{const n=$("#sName").value.trim();if(!n)return toast("اكتب الاسم");S.profile={name:n,role:$("#sRole").value};save();renderAll();toast("اتحفظ")};
 $("#mAdd").onclick=()=>{const n=$("#mName").value.trim();if(!n)return toast("اكتب اسم الماكينة");
   S.machines=S.machines||[];S.machines.push({name:n,building:$("#mBld").value,area:"",aliases:$("#mAl").value.split(/[,،]/).map(x=>x.trim()).filter(Boolean).concat([n])});
@@ -873,7 +876,7 @@ $("#reportBtn").onclick=()=>{
   const E=periodEntries().sort((a,b)=>a.date.localeCompare(b.date)),s=stats(E),p=S.profile||{name:"",role:""},lab=$("#period").selectedOptions[0].textContent;
   $("#report").innerHTML=`<div dir="ltr" style="font-family:'Century Gothic',sans-serif"><div style="height:6px;background:#F55B41"></div><div style="background:#242269;color:#fff;padding:14px 16px"><img src="logo-white.png" alt="Servier" style="height:26px;float:right"><h2 style="color:#fff;margin:0">Work report | ${esc(p.name)}</h2><div style="font-size:12px;opacity:.8">${esc(p.role)} · ${esc(lab)} · ${today()} · Servier Cairo site</div></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0">${[["Entries",s.n,"#242269"],["Beyond scope",s.beyond,"#9B7DCD"],["Savings (EGP)",fmt(s.sav),"#F55B41"],["Downtime saved (h)",s.dt,"#323C8E"]].map(k=>`<div style="background:${k[2]};color:#fff;border-radius:8px;padding:8px 10px"><b style="font-size:20px">${k[1]}</b><div style="font-size:11px">${k[0]}</div></div>`).join("")}</div>
-  <table><tr><th>Date</th><th>Machine</th><th>Category</th><th>Title</th><th>Result</th><th>EGP</th><th>Hours</th><th>Evidence</th></tr>${E.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.machine)}</td><td>${esc(e.category)}</td><td dir="auto">${esc(e.title)}</td><td dir="auto">${esc(e.impact)}</td><td>${e.sav?fmt(e.sav):""}</td><td>${e.dt||""}</td><td>${esc(e.evidence)}${e.photos&&e.photos.length?" 📷"+e.photos.length:""}</td></tr>`).join("")}</table></div>`;
+  <table><tr><th>Date</th><th>Machine</th><th>Category</th><th>Title</th><th>Result</th><th>EGP</th><th>Hours</th><th>Evidence</th></tr>${E.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.machine)}</td><td>${esc(e.category)}</td><td dir="auto">${esc(e.title)}</td><td dir="auto">${esc(e.impact)}</td><td>${e.sav?fmt(e.sav):""}</td><td>${esc(e.dt||"")}</td><td>${esc(e.evidence)}${e.photos&&e.photos.length?" 📷"+(+e.photos.length||0):""}</td></tr>`).join("")}</table></div>`;
   $("#reportModal").classList.add("show");
 };
 $("#rClose").onclick=()=>$("#reportModal").classList.remove("show");
@@ -887,7 +890,7 @@ $("#gGo").onclick=()=>{const n=$("#gName").value.trim();if(!n)return toast("اك
 renderChips();renderAll();
 if(!S.profile)$("#gate").classList.add("show");
 /* ---- updates: every phone picks up a new version by itself ---- */
-const APP_V="wl-v23";
+const APP_V="wl-v24";
 try{$("#appVer").textContent="My Work Log · "+APP_V}catch(e){}
 (function(){
   if(!location.protocol.startsWith("http"))return;

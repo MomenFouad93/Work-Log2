@@ -128,7 +128,7 @@ async function boot() {
   updates();
 }
 /* ---------------- updates: every installed copy picks up a new version by itself ---------------- */
-const APP_V = "cilt-v9";
+const APP_V = "cilt-v10";
 function updates() {
   if (!location.protocol.startsWith("http")) return;
   const idle = () => !$("#modal").classList.contains("show") && VIEW !== "run" && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
@@ -316,6 +316,11 @@ async function sniffType(blob) {
   if (h.startsWith("RIFF") && h.slice(8, 12) === "WEBP") return "image/webp";
   return "";
 }
+/* a file inside a backup: only base64 text is read, never an address (fetch would call any server the file names) */
+function dataBlob(d) {
+  if (!/^data:[^,]{0,200};base64,/.test(d)) return null;
+  try { const s = atob(d.slice(d.indexOf(",") + 1)), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u]); } catch (e) { return null; }
+}
 async function openDoc(id) {
   const f = await LIB.get("file", id); if (!f) return;
   const t = await sniffType(f.blob); if (!t) return toast("This file type cannot be opened here", "bad");
@@ -479,7 +484,7 @@ function pointHtml(e, p) {
     return `<button class="act ${cls} ${r.st === k ? "on" : ""}" data-p="${esc(p.id)}" data-st="${k}" ${dis ? "disabled" : ""}>${esc(T(lbl))}</button>`;
   }).join("");
   const needAbn = r.st === "abn";
-  return `<article class="pt ${r.st ? "set " + r.st : ""}" id="pt-${esc(p.id)}" style="--cc:${CATS[c].color}">
+  return `<article class="pt ${r.st ? "set " + esc(r.st) : ""}" id="pt-${esc(p.id)}" style="--cc:${CATS[c].color}">
     <header><b>${esc(p.id)}</b><h4>${LB(p.title)}</h4>
       ${p.mandatory === false ? `<span class="badge">${esc(T("Optional"))}</span>` : ""}
       ${p.validated === false ? `<span class="badge warnb" title="${esc(p.note || "")}">${esc(T("Gap: value not in manual"))}</span>` : ""}
@@ -503,7 +508,7 @@ function pointHtml(e, p) {
 }
 function readingHtml(p, r) {
   const g = p.reading, v = r.value, n = parseFloat(v), out = v !== undefined && v !== "" && isFinite(n) && ((g.min != null && n < g.min) || (g.max != null && n > g.max));
-  return `<label class="reading ${out ? "out" : ""}">${esc(T("Reading"))} (${esc(g.unit || "")}${g.min != null || g.max != null ? `, ${esc(T("limits"))} ${g.min ?? "—"} … ${g.max ?? "—"}` : ""})
+  return `<label class="reading ${out ? "out" : ""}">${esc(T("Reading"))} (${esc(g.unit || "")}${g.min != null || g.max != null ? `, ${esc(T("limits"))} ${esc(g.min ?? "—")} … ${esc(g.max ?? "—")}` : ""})
     <input type="number" step="any" inputmode="decimal" data-val="${esc(p.id)}" value="${esc(v ?? "")}">${out ? `<b>${esc(T("Out of limits – report an abnormality"))}</b>` : ""}</label>`;
 }
 function abnInline(p, a, locked) {
@@ -529,7 +534,7 @@ function reviewHtml(e, zid, zpts) {
   const bad = zpts.filter(p => problem(e, p));
   return `<h3>${esc(T("Zone review"))}</h3>
   <div class="tw"><table class="tbl"><thead><tr><th>${esc(T("ID"))}</th><th>${esc(T("Checkpoint"))}</th><th>${esc(T("Result"))}</th><th>${esc(T("Comment"))}</th></tr></thead><tbody>
-  ${zpts.map(p => { const r = e.results[p.id] || {}; return `<tr class="${r.st || "pend"}"><td>${esc(p.id)}</td><td>${esc(catName(p.cat))}: ${esc(L(p.title))}</td><td>${esc(r.st ? T(stLabel(p.cat, r.st)) : T("Pending"))}</td><td>${esc(r.note || (r.abn ? r.abn.desc : ""))}</td></tr>`; }).join("")}
+  ${zpts.map(p => { const r = e.results[p.id] || {}; return `<tr class="${esc(r.st || "pend")}"><td>${esc(p.id)}</td><td>${esc(catName(p.cat))}: ${esc(L(p.title))}</td><td>${esc(r.st ? T(stLabel(p.cat, r.st)) : T("Pending"))}</td><td>${esc(r.note || (r.abn ? r.abn.desc : ""))}</td></tr>`; }).join("")}
   </tbody></table></div>
   ${pend.length ? `<div class="warn">${esc(T("Pending checkpoints:"))} ${pend.length}. ${esc(T("Every mandatory checkpoint needs a result before the zone can be confirmed."))}</div>` : ""}
   ${bad.length ? `<div class="warn bad">${esc(T("Fix these first:"))} ${bad.map(p => esc(p.id)).join(", ")}</div>` : ""}`;
@@ -866,7 +871,7 @@ function reportHtml(e) {
   const zoneSec = e.zones.map(z => {
     const zi = e.zoneInfo[z], img = zi.sitePhoto ? (PHOTO_CACHE[zi.sitePhoto] || "") : (zi.image || ""), zp = e.points.filter(p => p.zoneId === z);
     const byCat = Object.keys(CATS).filter(c => zp.some(p => p.cat === c)).map(c => `<tr class="cat"><td colspan="5" style="--cc:${CATS[c].color}">${esc(catName(c))}</td></tr>` + zp.filter(p => p.cat === c).map(p => { const r = e.results[p.id] || {};
-      return `<tr class="${r.st || "pend"}"><td>${esc(p.id)}</td><td>${esc(L(p.title))}${p.validated === false ? " <em>*</em>" : ""}</td><td>${esc(r.st ? T(stLabel(p.cat, r.st)) : T("Pending"))}</td><td>${esc(r.note || "")}${r.abnRaised ? ` <b>${esc(r.abnRaised)}</b>` : ""}</td><td>${(r.photos || []).map(id => `<img class="th" src="${esc(PHOTO_CACHE[id] || "")}">`).join("")}</td></tr>`; }).join("")).join("");
+      return `<tr class="${esc(r.st || "pend")}"><td>${esc(p.id)}</td><td>${esc(L(p.title))}${p.validated === false ? " <em>*</em>" : ""}</td><td>${esc(r.st ? T(stLabel(p.cat, r.st)) : T("Pending"))}</td><td>${esc(r.note || "")}${r.abnRaised ? ` <b>${esc(r.abnRaised)}</b>` : ""}</td><td>${(r.photos || []).map(id => `<img class="th" src="${esc(PHOTO_CACHE[id] || "")}">`).join("")}</td></tr>`; }).join("")).join("");
     const done = zp.filter(p => (e.results[p.id] || {}).st).length;
     const zs = (e.zoneStart || {})[z], zd = e.zoneDone[z], mins = zs && zd ? Math.max(1, Math.round((new Date(zd) - new Date(zs)) / 60000)) : null;
     return `<div class="rz"><h4>${esc(z)} – ${esc(L(zi.name))} <small>${done}/${zp.length} ${esc(T("completed"))}, ${zp.length - done} ${esc(T("pending"))}${mins ? ` · ${mins} ${esc(T("min"))}` : ""}</small></h4>
@@ -1151,7 +1156,7 @@ function admSettings(a) {
       for (const x of Array.isArray(d.abn) ? d.abn : []) { if (!validAbn(x)) { bad++; continue; } if (!haveA.has(x.id)) { await LIB.put("abn", x); n++; } }
       for (const x of Array.isArray(d.photo) ? d.photo : []) if (isObj(x) && !(await LIB.get("photo", String(x.id))) && typeof x.id === "string" && typeof x.data === "string" && /^data:image\/(jpeg|png|webp|gif);/.test(x.data)) await LIB.put("photo", { id: x.id, data: x.data, at: String(x.at || "") });
       for (const x of Array.isArray(d.file) ? d.file : []) { if (!isObj(x) || typeof x.id !== "string" || typeof x.data !== "string" || await LIB.get("file", x.id)) continue;
-        const blob = await (await fetch(x.data)).blob(), t = await sniffType(blob); if (!t) { bad++; continue; }
+        const blob = dataBlob(x.data), t = blob && await sniffType(blob); if (!t) { bad++; continue; }
         await LIB.put("file", { id: x.id, machineId: String(x.machineId || ""), title: String(x.title || x.name || ""), kind: String(x.kind || ""), name: String(x.name || ""), type: t, size: blob.size, blob: new Blob([blob], { type: t }), at: String(x.at || "") }); }
       if (isObj(d.seq)) { const rec = (await LIB.get("kv", "seq")) || { id: "seq", v: {} }; for (const [k, v] of Object.entries(d.seq)) if (/^[A-Z]+\d{4}$/.test(k) && Number.isInteger(v)) rec.v[k] = Math.max(rec.v[k] || 0, v); await LIB.put("kv", rec); }
       if (Array.isArray(d.cfg.machines) && confirm(T("Also restore the settings from this backup (machines, operators, shifts, distribution lists, PINs)?"))) {

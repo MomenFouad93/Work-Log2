@@ -129,7 +129,7 @@ function stepJdiChk(){const j=AD.data.jdi;
    +fieldsStep([["jdi.evidence",T2("الدليل: شفت إيه أو قست إيه بعد الإجراء؟","Evidence: what did you see or measure after the action?"),"ta",3]])
    +(j.effective==="no"?`<div class="hint">${T2("ما تقفلهاش. حسب شجرة القرار اطلع لـ 3C: احتواء، سبب في الـGemba، وحل دائم.","Do not close it. Per the decision tree, go up to a 3C: containment, cause at the Gemba, permanent fix.")}</div><button type="button" class="btn main block" id="escBtn">${T2("صعّدها لـ 3C","Escalate to 3C")}</button>`:"")}
 function gate(k,i){const g=AD.data.dm.gates[k],p=METH.plan(AD),m=p.ms[i];
-  return `<div class="hint" style="background:#F1ECFA;color:#4B2E83">${T2("ميعاد المرحلة حسب المعيار","Phase due per standard")}: <b>${m?dmy(m.date):""}</b></div><div class="chips"><button type="button" data-gate="${k}" class="${g?"on":""}">${g?T2("الـSponsor وافق على المرحلة ","Tollgate approved ")+dmy(g):T2("الـSponsor وافق على المرحلة (Tollgate)","Tollgate approved by the sponsor")}</button></div>`}
+  return `<div class="hint" style="background:#F1ECFA;color:#4B2E83">${T2("ميعاد المرحلة حسب المعيار","Phase due per standard")}: <b>${m?esc(dmy(m.date)):""}</b></div><div class="chips"><button type="button" data-gate="${k}" class="${g?"on":""}">${g?T2("الـSponsor وافق على المرحلة ","Tollgate approved ")+esc(dmy(g)):T2("الـSponsor وافق على المرحلة (Tollgate)","Tollgate approved by the sponsor")}</button></div>`}
 function dmStep(k,i,list,extra){return ()=>(k==="D"?headHtml():"")+fieldsStep(list)+(extra?extra():"")+gate(k,i)}
 const smCtx={get AD(){return AD},save:()=>anSave(),rerender:()=>renderStep(),fieldsStep:l=>fieldsStep(l),headHtml:()=>headHtml(),run:"b",lane:"1"};
 function stepsOf(){
@@ -706,7 +706,9 @@ window.anRelang=function(){
   try{if(on("#anChoose"))keep("#anChooseBody",()=>chooseType(chooseType.last||null))}catch(e){console.error(e)}
   try{if(on("#anView")&&VA){const n=VA.example&&(renderAn.ex||[]).find(x=>x.id===VA.id);keep("#anScroll",()=>openView(n||VA,openView.ro))}}catch(e){console.error(e)}
 };
-window.anRestore=function(list){let n=0;if(!Array.isArray(list))return 0;for(const x of list){const c=cleanAnalysis(x);if(!c)continue;const i=ANS().findIndex(y=>y.id===c.id);if(i<0){ANS().push(c);n++}else if(String(c.updated)>String(ANS()[i].updated)){ANS()[i]=c;n++}}if(n)ciltLinksSync();return n};
+window.anRestore=function(list){let n=0,ow=null;if(!Array.isArray(list))return 0;/* ow: may the file replace analyses that are already here (asked once) */
+ const ask=()=>ow===null?ow=confirm(T2("في الملف نسخة أحدث من تحليلات موجودة عندك. تستبدلها بنسخة الملف؟","The file has newer versions of analyses you already have. Replace them with the file's version?")):ow;
+ for(const x of list){const c=cleanAnalysis(x);if(!c)continue;const i=ANS().findIndex(y=>y.id===c.id);if(i<0){ANS().push(c);n++}else if(String(c.updated)>String(ANS()[i].updated)&&ask()){ANS()[i]=c;n++}}if(n)ciltLinksSync();return n};
 S.analyses=ANS().map(cleanAnalysis).filter(Boolean);
 ciltLinksSync();
 renderAn();

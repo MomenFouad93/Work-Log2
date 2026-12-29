@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Team Achievements</title>
 <link rel="icon" href="icon-192.png">
@@ -362,7 +364,7 @@ function renderEntries(E){
 function openDrawer(e){
   $("#dTitle").textContent=(e.id||"")+"  "+(e.title||"");
   const F=[["Date",dstr(e.date)],["Member",(e.member||"")+(e.role?` (${e.role})`:"")],["Building",e.building],["Area / Line",e.area],["Machine",e.machine],["Category",e.category],["What was done",e.desc],["Impact / Result",e.impact],["Downtime saved",e.dt?fmt1(e.dt)+" h":""],["Savings",e.sav?fmt(e.sav)+" EGP":""],["Evidence",e.evidence],["Status",e.status],["Verified",(e.verified||"")+(e.verifiedBy?` by ${e.verifiedBy}`:"")],["Source",e.source],["Original text",e.text],["Logged at",e.loggedAt?e.loggedAt.toLocaleString("en-GB"):""]];
-  $("#dBody").innerHTML="<dl>"+F.filter(f=>f[1]).map(([k,v])=>{const link=/^https?:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v);return `<dt>${k}</dt><dd dir="auto">${link}</dd>`}).join("")+"</dl>";
+  $("#dBody").innerHTML="<dl>"+F.filter(f=>f[1]).map(([k,v])=>{const link=/^https?:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:esc(v);return `<dt>${k}</dt><dd dir="auto">${link}</dd>`}).join("")+"</dl>";
   $("#drawer").classList.add("open");
 }
 function renderPeople(E){
@@ -479,7 +481,7 @@ $("#pPrint").onclick=()=>{$("#printArea").innerHTML=slides.join("");document.bod
 if(location.protocol==="file:")$("#saveBtn").hidden=false;
 $("#saveBtn").onclick=()=>{
   const data=JSON.stringify({sample:DB.sample,source:DB.source,entries:DB.entries}).replace(/</g,"\\u003c");
-  const seedEl=document.getElementById("seed");const html="<!doctype html>\n"+document.documentElement.outerHTML.replace(seedEl.outerHTML,`<script id="seed" type="application/json">${data}<\/script>`);
+  const seedEl=document.getElementById("seed");const html="<!doctype html>\n"+document.documentElement.outerHTML.replace(seedEl.outerHTML,()=>`<script id="seed" type="application/json">${data}<\/script>`);
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="Team_Achievement_Viewer.html";a.click();
 };
 $("#logoHead").innerHTML=`<span style="background:#fff;border-radius:6px;padding:2px 6px;display:inline-block">${logoSVG(false,.9)}</span>`;

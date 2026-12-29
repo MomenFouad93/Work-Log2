@@ -58,3 +58,7 @@ data/machines.js      machine configuration (generated from the JSON files)
 img/                  zone pictures taken from the manuals
 sw.js, manifest.webmanifest, icon-*.png   offline cache and install
 ```
+
+## Security
+
+`index.html` has a Content-Security-Policy: the app talks only to its own site. Text from a backup or configuration file is data: pass it through `esc` before it goes into HTML. The role PINs only prevent mistakes on a shared device. They are stored in the browser and do not protect data.
