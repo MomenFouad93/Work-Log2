@@ -73,10 +73,10 @@ function cleanAnalysis(a){const o=cleanAnalysis0(a);if(!o)return o;const d=v=>/^
 function cleanAnalysis0(a){
   if(!a||typeof a!=="object"||!/^AN-/.test(String(a.id||""))||!TYPES.includes(a.type))return null;
   const b=blankData(a.type),d=a.data||{};
-  const merge=(t,s)=>{if(Array.isArray(t)){if(!Array.isArray(s))return t;return t.map((x,i)=>i in s?merge(x,s[i]):x).concat(s.length>t.length&&typeof t[0]!=="object"?s.slice(t.length).map(String).slice(0,8):[])}
+  const merge=(t,s)=>{if(Array.isArray(t)){if(!Array.isArray(s))return t;return t.map((x,i)=>i in s?merge(x,s[i]):x).concat(s.length>t.length&&typeof t[0]!=="object"?s.slice(t.length).map(String).slice(0,60):[])}
     if(t&&typeof t==="object"){const o={};for(const k in t)o[k]=merge(t[k],s&&typeof s==="object"?s[k]:undefined);return o}
-    return typeof s==="string"||typeof s==="number"?String(s).slice(0,1500):t};
-  return{id:String(a.id),entryId:a.entryId?String(a.entryId):null,type:a.type,title:String(a.title||"").slice(0,120),machine:String(a.machine||"").slice(0,80),date:/^\d{4}-\d{2}-\d{2}$/.test(a.date)?a.date:today(),
+    return typeof s==="string"||typeof s==="number"?String(s).slice(0,8000):t};
+  return{id:String(a.id),entryId:a.entryId?String(a.entryId):null,type:a.type,title:String(a.title||"").slice(0,120),machine:String(a.machine||"").slice(0,200),date:/^\d{4}-\d{2}-\d{2}$/.test(a.date)?a.date:today(),
     data:a.type==="SMED"?{smed:SMED.clean(d.smed)}:merge(b,d),qa:a.qa&&typeof a.qa==="object"?Object.fromEntries(Object.entries(a.qa).slice(0,20).map(([k,v])=>[k.slice(0,20),String(v).slice(0,500)])):{},updated:String(a.updated||""),status:a.status==="done"?"done":"draft",cat:typeof a.cat==="string"?a.cat.slice(0,40):"",iv:legacyIv(a),cz:cleanCz(a.cz),tri:a.tri&&typeof a.tri==="object"?Object.fromEntries(Object.entries(a.tri).filter(([k,v])=>/^tr_[a-z]{1,10}$/.test(k)&&typeof v==="string").map(([k,v])=>[k,v.slice(0,20)])):undefined};
 }
 
@@ -84,14 +84,14 @@ function legacyIv(a){const iv=cleanIv(a.iv);if(Object.keys(iv).length||!a.qa||ty
   if(t("std"))iv.std={t:t("std")};if(t("fix"))iv.fix={t:t("fix")};if(t("sym"))iv.sym={t:t("sym")};if(t("chg"))iv.chg={t:t("chg")};if(t("rep"))iv.rep={t:t("rep")};if(t("dur")&&!isNaN(parseFloat(t("dur"))))iv.dur={v:String(parseFloat(t("dur")))};if(t("cost")&&!isNaN(parseFloat(t("cost"))))iv.cost={v:String(parseFloat(t("cost")))};return iv}
 const okv=z=>typeof z==="string"||typeof z==="number";
 function cleanIv(v){const o={};if(!v||typeof v!=="object")return o;for(const [k,x] of Object.entries(v).slice(0,40)){if(!/^[a-z0-9_]{1,24}$/.test(k)||/^(__proto__|constructor|prototype)$/.test(k)||!x||typeof x!=="object")continue;const y={};
-  if(Array.isArray(x.v))y.v=x.v.filter(okv).slice(0,20).map(z=>String(z).slice(0,40));else if(okv(x.v))y.v=String(x.v).slice(0,40);if(typeof x.t==="string")y.t=x.t.slice(0,800);o[k]=y}return o}
+  if(Array.isArray(x.v))y.v=x.v.filter(okv).slice(0,20).map(z=>String(z).slice(0,40));else if(okv(x.v))y.v=String(x.v).slice(0,40);if(typeof x.t==="string")y.t=x.t.slice(0,8000);o[k]=y}return o}
 function cleanCz(z){if(!z||typeof z!=="object")return{};let j;try{j=JSON.stringify(z)}catch(e){return{}}if(j.length>200000)return{};const o=JSON.parse(j),out={};
   const ids=l=>Array.isArray(l)?l.filter(x=>typeof x==="string"&&/^[a-z0-9_]{1,40}$/.test(x)).slice(0,30):undefined;
   if(o.st&&typeof o.st==="object"){out.st={};for(const [k,v] of Object.entries(o.st))if(/^[a-z0-9_]{1,40}$/.test(k)&&(v==="ok"||v==="no"))out.st[k]=v}
   if(ids(o.pc))out.pc=ids(o.pc);if(ids(o.pk))out.pk=ids(o.pk);
   if(Array.isArray(o.cc))out.cc=o.cc.slice(0,12).filter(x=>x&&typeof x.text==="string").map(x=>({text:x.text.slice(0,140),fish:["materials","methods","man","machines","nature","measurement"].includes(x.fish)?x.fish:"methods",st:x.st==="ok"?"ok":""}));
   if(Array.isArray(o.cm))out.cm=o.cm.filter(x=>typeof x==="string").slice(0,10).map(x=>x.slice(0,160));
-  if(typeof o.ps==="string")out.ps=o.ps.slice(0,1200);if(o.lang==="ar"||o.lang==="en")out.lang=o.lang;
+  if(typeof o.ps==="string")out.ps=o.ps.slice(0,8000);if(o.lang==="ar"||o.lang==="en")out.lang=o.lang;
   if(o.ai&&typeof o.ai==="object"&&window.COACH){const n=COACH.normAi(o.ai);if(n)out.ai=n}
   const qa=l=>Array.isArray(l)?l.filter(x=>x&&typeof x==="object").slice(-12).map(x=>({q:String(x.q||"").slice(0,200),a:String(x.a||"").slice(0,500)})):undefined;
   if(qa(o.aiHist))out.aiHist=qa(o.aiHist);if(qa(o.aiqa))out.aiqa=qa(o.aiqa);
@@ -115,11 +115,12 @@ function startAnalysis(type,entry,tri,src){
     if(type==="DMAIC"){AD.data.dm.problem=tx;if(src.data&&src.data.a3)AD.data.dm.causes=src.data.a3.root_cause||""}else if(tx)AD.iv.sym={t:tx.slice(0,800)}}
   openWizard(AD,0);
 }
-function openWizard(a,step){AD=a;anStep=step||0;$("#anWiz").classList.add("show");renderStep()}
+let anStart="";/* the sheet as it was when the wizard opened */
+function openWizard(a,step){AD=a;anStart=JSON.stringify(a.data);anStep=step||0;$("#anWiz").classList.add("show");renderStep()}
 const IVW=[()=>T2("أسئلة سريعة (اختيارات)","Quick questions (tap)"),stepIv],COA=[()=>T2("المساعد: راجع وفكّر معايا","Coach: review and think it through"),stepCoach];
 function headHtml(){
   if(AD.entryId)return `<div class="hint" style="background:#E8EEFB;color:#242269" dir="auto">${esc(AD.title)} · ${esc(AD.machine)}</div>`;
-  return `<label>${T2("العنوان","Title")}</label><input id="gTitle" dir="auto" value="${esc(AD.title||"")}"><label>${T2("الماكينة","Machine")}</label><select id="gMach"><option value="">${T2("اختار","Choose")}</option>${machines().map(m=>`<option ${m.name===AD.machine?"selected":""}>${esc(m.name)}</option>`).join("")}</select>`}
+  return `<label>${T2("العنوان","Title")}</label><input id="gTitle" dir="auto" maxlength="120" value="${esc(AD.title||"")}"><label>${T2("الماكينة","Machine")}</label><select id="gMach"><option value="">${T2("اختار","Choose")}</option>${machines().map(m=>`<option ${m.name===AD.machine?"selected":""}>${esc(m.name)}</option>`).join("")}</select>`}
 const chipsOf=(attr,list,cur)=>`<div class="chips">${list.map(([v,n])=>`<button type="button" ${attr}="${v}" class="${cur===v?"on":""}">${n}</button>`).join("")}</div>`;
 function stepJdiAct(){const j=AD.data.jdi;
   return fieldsStep([["jdi.action",T2("الإجراء اللي هتعمله دلوقتي","The action you will do now"),"ta",4],["jdi.owner",T2("مين هيعمله","Owner"),"in"],["jdi.due",T2("الميعاد (المعيار: خلال يومين)","Due (standard: within 2 days)"),"date"]])
@@ -272,18 +273,21 @@ function seedFromQA(){
     if(q.fix)a.actions[0]=Object.assign(a.actions[0],a.actions[0].activity?{}:{activity:"Containment: "+q.fix,who:"Maintenance",status:"Done",start:AD.date,due:AD.date});
   }
 }
+function autoTitle(){
+  if(!AD.title)AD.title=(AD.data.a3&&AD.data.a3.what||AD.data.c3&&AD.data.c3.concern||AD.data.kz&&AD.data.kz.before||AD.data.jdi&&AD.data.jdi.problem||AD.data.dm&&AD.data.dm.problem||AD.data.smed&&[AD.data.smed.from,AD.data.smed.to].filter(Boolean).join(" → ")||"").split(/[.\n]/)[0].slice(0,80)||T2("تحليل","Analysis");
+}
 function wizNext(){
   const st=stepsOf();
   if(anStep===0&&!AD.machine&&!AD.entryId){toast(T2("اختار الماكينة الأول","Choose the machine first"));return}
   if(anStep===1&&window.COACH&&coached())COACH.build(AD,false);
-  if(!AD.title)AD.title=(AD.data.a3&&AD.data.a3.what||AD.data.c3&&AD.data.c3.concern||AD.data.kz&&AD.data.kz.before||AD.data.jdi&&AD.data.jdi.problem||AD.data.dm&&AD.data.dm.problem||AD.data.smed&&[AD.data.smed.from,AD.data.smed.to].filter(Boolean).join(" → ")||"").split(/[.\n]/)[0].slice(0,80)||T2("تحليل","Analysis");
+  autoTitle();
   anSave();
   if(anStep>=st.length-1){$("#anWiz").classList.remove("show");AD.status="done";anSave();openView(AD);renderAn();return}
   anStep++;renderStep();
 }
 $("#anNext").onclick=wizNext;
 $("#anBack").onclick=()=>{if(anStep===0)return;anStep--;renderStep()};
-$("#anWizClose").onclick=()=>{if(window.COACH)COACH.stopMic();if(AD&&(AD.title||Object.keys(AD.iv||{}).length||Object.keys(AD.qa||{}).length)){anSave();toast(T2("اتحفظت كمسودة","Saved as a draft"))}$("#anWiz").classList.remove("show");renderAn()};
+$("#anWizClose").onclick=()=>{if(window.COACH)COACH.stopMic();if(AD&&(AD.title||Object.keys(AD.iv||{}).length||Object.keys(AD.qa||{}).length||JSON.stringify(AD.data)!==anStart)){autoTitle();anSave();toast(T2("اتحفظت كمسودة","Saved as a draft"))}$("#anWiz").classList.remove("show");renderAn()};
 
 /* ---------- sheet renderers (look like the Servier templates) ---------- */
 const nl=s=>esc(s||"").replace(/\n/g,"<br>");
@@ -384,7 +388,12 @@ function bindVMeta(A){
 function applyZoom(){const s=$("#anSheet");s.style.zoom=vz;}
 $("#anZin").onclick=()=>{vz=Math.min(1.6,vz+0.15);applyZoom()};$("#anZout").onclick=()=>{vz=Math.max(0.25,vz-0.15);applyZoom()};
 $("#anVClose").onclick=()=>$("#anView").classList.remove("show");
-$("#anVPrint").onclick=()=>{const z=$("#anSheet").style.zoom;$("#anSheet").style.zoom=1;window.print();$("#anSheet").style.zoom=z};
+/* Chrome and Edge follow the page size in the style sheet: fill the A3 page (it used less than half of it). Safari ignores it and keeps the size that fits A4 */
+$("#anVPrint").onclick=()=>{const sh=$("#anSheet"),z=sh.style.zoom,rs=document.documentElement.style,vw=$("#anView");sh.style.zoom=1;
+  if(/Chrome\//.test(navigator.userAgent)){const h=Math.max(1,sh.scrollHeight),LW=1510,SW=1045,land=Math.min(LW/1004,SW/h),port=Math.min(SW/1004,LW/h);let p=Math.max(land,port);const long=p<.7;if(long)p=SW/1004;
+    rs.setProperty("--pz",(Math.floor(p*100)/100).toFixed(2));vw.classList.toggle("pport",long||port>land);
+    window.addEventListener("afterprint",()=>{rs.removeProperty("--pz");vw.classList.remove("pport")},{once:true})}
+  window.print();sh.style.zoom=z};
 $("#anVEdit").onclick=()=>{$("#anView").classList.remove("show");openWizard(VA,AD&&AD.id===VA.id&&anStep>1?anStep:VA.type==="SMED"?1:2)};
 $("#anVDel").onclick=()=>{if(!confirm(tr("تمسح التحليل ده؟")))return;S.analyses=ANS().filter(x=>x.id!==VA.id);save();$("#anView").classList.remove("show");renderAn();toast("اتمسح")};
 $("#anVCopy").onclick=()=>{const c=JSON.parse(JSON.stringify(VA));delete c.example;c.id=uid();c.entryId=null;c.status="draft";c.note=undefined;c.opened=today();c.closedOn="";c.title=VA.title+" (copy)";const k=cleanAnalysis(c);if(!k)return toast("تعذّر النسخ");AD=k;anSave();$("#anView").classList.remove("show");openWizard(AD,2);toast("اتنسخ لتحليلاتي. عدّل عليه")};
@@ -610,6 +619,7 @@ window.anStart=startAnalysis;window.anOpenView=openView;window.anList=()=>ANS();
 window.anRestore=function(list){let n=0,ow=null;if(!Array.isArray(list))return 0;/* ow: may the file replace analyses that are already here (asked once) */
  const ask=()=>ow===null?ow=confirm(T2("في الملف نسخة أحدث من تحليلات موجودة عندك. تستبدلها بنسخة الملف؟","The file has newer versions of analyses you already have. Replace them with the file's version?")):ow;
  for(const x of list){const c=cleanAnalysis(x);if(!c)continue;const i=ANS().findIndex(y=>y.id===c.id);if(i<0){ANS().push(c);n++}else if(String(c.updated)>String(ANS()[i].updated)&&ask()){ANS()[i]=c;n++}}return n};
-S.analyses=ANS().map(cleanAnalysis).filter(Boolean);
+window.anClean=l=>(Array.isArray(l)?l:[]).map(cleanAnalysis).filter(Boolean);
+S.analyses=anClean(ANS());
 renderAn();
 })();

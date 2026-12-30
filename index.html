@@ -172,10 +172,10 @@ nav{grid-template-columns:repeat(6,1fr)}nav button{font-size:11px;padding:9px 1p
   #anView .sheet{max-width:none;width:100%}
   #reportModal .noprint,#anView .noprint{display:none!important}
   #report{display:block}
-  #anScroll{overflow:visible;background:#fff;padding:0;direction:ltr}#anSheet{zoom:.7!important}
-  #anView{page:an}
+  #anScroll{overflow:visible;background:#fff;padding:0;direction:ltr}#anSheet{zoom:var(--pz,.7)!important}
+  #anView{page:an}#anView.pport{page:anp}
 }
-@page an{size:A3 landscape;margin:7mm}
+@page an{size:A3 landscape;margin:7mm}@page anp{size:A3 portrait;margin:7mm}
 #report h2{color:var(--navy);margin:0 0 2px}
 #report table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
 #report th{background:var(--navy);color:#fff;padding:6px;text-align:start}
@@ -266,7 +266,7 @@ header{top:var(--suite-h,0px);padding-top:10px;border-top:0}
 </style>
 </head>
 <body>
-<script>window.SUITE={app:{ar:"شغلي",en:"My Work Log",fr:"Mon journal de travail",es:"Mi registro de trabajo",pt:"Meu registro de trabalho",ru:"Мой журнал работ",zh:"我的工作日志"},version:"wl-v24",langs:["ar","en","fr","es","pt","ru","zh"],
+<script>window.SUITE={app:{ar:"شغلي",en:"My Work Log",fr:"Mon journal de travail",es:"Mi registro de trabajo",pt:"Meu registro de trabalho",ru:"Мой журнал работ",zh:"我的工作日志"},version:"wl-v25",langs:["ar","en","fr","es","pt","ru","zh"],
 getLang:function(){try{return window.I18N?I18N.lang():(localStorage.getItem("wl.lang")||"ar")}catch(e){return "ar"}},setLang:function(l){if(window.I18N)I18N.setLang(l)}};</script>
 <script src="suite-bar.js"></script>
 <script>SuiteBar.init()</script>
@@ -475,9 +475,26 @@ const HEAD=["Entry ID","Date","Member","Role","Building","Area / Line","Machine"
 
 /* ---------------- storage ---------------- */
 const cleanMachines=a=>(Array.isArray(a)?a:[]).filter(m=>m&&typeof m.name==="string"&&m.name.trim()).map(m=>({name:m.name,building:String(m.building||""),area:String(m.area||""),aliases:(Array.isArray(m.aliases)?m.aliases:[m.name]).map(String)}));
+let RAW=null; /* the stored text this page last read or wrote */
 let S=load();
-function load(){try{const r=JSON.parse(localStorage.getItem(K));if(r&&Array.isArray(r.entries)){r.machines=cleanMachines(r.machines);return Object.assign({profile:null,lastExport:null},r)}}catch(e){}return{profile:null,entries:[],machines:[],lastExport:null}}
-function save(){try{localStorage.setItem(K,JSON.stringify(S));return true}catch(e){toast("مش قادر أحفظ على الموبايل. اعمل نسخة احتياطية");return false}}
+function load(){let t=null;try{t=localStorage.getItem(K);const r=JSON.parse(t);if(r&&Array.isArray(r.entries)){RAW=t;r.machines=cleanMachines(r.machines);
+    r.entries=r.entries.filter(e=>e&&typeof e==="object");for(const e of r.entries)for(const k of ["id","date","title","machine","category"])if(typeof e[k]!=="string")e[k]=e[k]==null?"":String(e[k]);
+    if(r.sg!=null&&!Array.isArray(r.sg))r.sg=[];
+    if(r.analyses!=null)r.analyses=(Array.isArray(r.analyses)?r.analyses:[]).filter(a=>a&&typeof a==="object");
+    return Object.assign({profile:null,lastExport:null},r)}}catch(e){}
+  if(t)try{localStorage.setItem(K+".bad",t)}catch(e){} /* unreadable data is put aside, never overwritten */
+  return{profile:null,entries:[],machines:[],lastExport:null}}
+function save(){try{const t=JSON.stringify(S);localStorage.setItem(K,t);RAW=t;return true}catch(e){toast("مش قادر أحفظ على الموبايل. اعمل نسخة احتياطية");return false}}
+/* the app open twice (browser tab + installed app): take what the other copy saved, so a save here never erases it */
+function pull(){let t=null;try{t=localStorage.getItem(K)}catch(e){}if(!t||t===RAW)return;const n=load();if(RAW!==t)return;
+  if(window.anClean)n.analyses=anClean(n.analyses);if(window.sgClean)n.sg=sgClean(n.sg); /* same checks as at start-up */
+  /* records shown in an open detail window stay the same objects, so what is typed there is still saved */
+  for(const [k,ed] of [["entries",""],["analyses","#anWiz"],["sg","#sgModal"]]){if(!Array.isArray(n[k])||(ed&&$(ed).classList.contains("show")))continue;
+    const m=new Map((S[k]||[]).map(x=>[x.id,x]));n[k]=n[k].map(x=>{const o=m.get(x.id);if(!o)return x;for(const q in o)delete o[q];return Object.assign(o,x)})}
+  S=n;try{renderAll()}catch(e){console.error(e)}}
+window.addEventListener("storage",e=>{if(e.key===K)pull()});
+["focus","pageshow"].forEach(n=>window.addEventListener(n,pull));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
 const machines=()=>BUILTIN.concat(S.machines||[]);
 const today=()=>iso(new Date());
 function iso(d){const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
@@ -549,7 +566,9 @@ function parseHours(nt,cat){
   return "";
 }
 function parseText(raw){
-  const nt=numWords(norm(raw).replace(/(\d)[,\u066C](?=\d{3}(?!\d))/g,"$1").replace(/(work\s*order|وورك\s*اوردر|ورك\s*اوردر|امر شغل|امر الشغل)\s*/g,"wo ")),fc=findCategory(nt),out={unsure:fc.sc===0,date:today(),machine:null,category:fc.v,title:"",desc:raw.trim(),impact:"",dt:"",sav:"",evidence:"",status:"Done",parts:""};
+  const nt=numWords(norm(raw).replace(/(\d)\u066B(?=\d)/g,"$1.").replace(/(\d)[,\u066C](?=\d{3}(?!\d))/g,"$1")
+    /* 2,5 heures; 5.000 libras; 5 000 livres */
+    .replace(/(\d),(\d{1,2})(?=\s*(?:h(?![a-z])|hrs?(?![a-z])|hours?|heures?|horas?|час|ساع|小时|个小时))/g,"$1.$2").replace(/(\d)\.(?=\d{3}\s*(?:جنيه|egp|livres?|libras?|фунт|埃镑))/g,"$1").replace(/(\d) (?=\d{3}\s*(?:livres?|libras?|фунт))/g,"$1").replace(/(work\s*order|وورك\s*اوردر|ورك\s*اوردر|امر شغل|امر الشغل)\s*/g,"wo ")),fc=findCategory(nt),out={unsure:fc.sc===0,date:today(),machine:null,category:fc.v,title:"",desc:raw.trim(),impact:"",dt:"",sav:"",evidence:"",status:"Done",parts:""};
   if(SPARE.includes(out.category))out.parts=raw.trim();
   const m=findMachine(nt);if(m)out.machine=m.name;
   // date
@@ -625,14 +644,18 @@ function saveEntry(){
   if(!machine)return toast("اختار الماكينة");
   if(!title&&desc)title=desc.split(/\s+/).slice(0,10).join(" ");
   if(!title)return toast("اكتب عنوان");
+  for(const x of ["#fDt","#fSav"]){const el=$(x);if((el.validity&&el.validity.badInput)||+el.value<0){el.focus();return toast("اكتب رقم صحيح")}} /* never saved silently as empty */
   const mm=machines().find(m=>m.name===machine)||{building:"",area:""};
   const num=v=>{v=String(v).trim();return v===""||isNaN(+v)||+v<0?"":+v};
   const rec={date,machine,building:mm.building,area:mm.area,category:cat,title,desc,parts:$("#fParts").value.trim(),impact:$("#fImpact").value.trim(),dt:num($("#fDt").value),sav:num($("#fSav").value),evidence:$("#fEv").value.trim(),status:$("#fStatus").value};
-  if(window.WLP)rec.photos=WLP.formCommit();
-  if(editId){const i=S.entries.findIndex(e=>e.id===editId);if(i>=0)S.entries[i]=Object.assign(S.entries[i],rec)}
-  else{rec.id=newId(date);rec.source=draftText?(usedMic?"Voice note":"Text message"):"Manual";rec.text=draftText;rec.loggedAt=new Date().toISOString();S.entries.push(rec)}
   if(editId&&!S.entries.some(e=>e.id===editId)){toast("الشغلانة دي اتمسحت");return}
-  if(save()){const wasEdit=!!editId,ent=wasEdit?null:rec;toast(wasEdit?"اتعدّل":"اتسجّل ✓");if(navigator.vibrate)navigator.vibrate(40);clearDraft();renderAll();if(ent&&window.anAfterSave)setTimeout(()=>anAfterSave(ent),400)}
+  if(window.WLP)rec.photos=WLP.formIds();
+  const at=editId?S.entries.findIndex(e=>e.id===editId):-1,old=at>=0?S.entries[at]:null;
+  if(old)S.entries[at]=Object.assign({},old,rec);
+  else{rec.id=newId(date);rec.source=draftText?(usedMic?"Voice note":"Text message"):"Manual";rec.text=draftText;rec.loggedAt=new Date().toISOString();S.entries.push(rec)}
+  if(!save()){if(old)S.entries[at]=old;else S.entries.pop();return} /* not stored: keep the form open, nothing half saved */
+  if(window.WLP)WLP.formCommit();
+  {const wasEdit=!!editId,ent=wasEdit?null:rec;toast(wasEdit?"اتعدّل":"اتسجّل ✓");if(navigator.vibrate)navigator.vibrate(40);clearDraft();renderAll();if(ent&&window.anAfterSave)setTimeout(()=>anAfterSave(ent),400)}
 }
 function newId(date){const y=date.slice(0,4);S.seq=S.seq||{};let n=S.seq[y]||0;for(const e of S.entries){const m=/^ACH-(\d{4})-(\d+)$/.exec(e.id||"");if(m&&m[1]===y)n=Math.max(n,+m[2])}S.seq[y]=n+1;return "ACH-"+y+"-"+String(n+1).padStart(4,"0")}
 
@@ -771,7 +794,7 @@ $$("#vmode [data-vm]").forEach(b=>b.onclick=()=>{VOX.setMode(b.dataset.vm);rende
 function renderSettings(){renderVmode();if(window.anStdEditor)anStdEditor();
   $("#sName").value=S.profile?S.profile.name:"";$("#sRole").value=S.profile?S.profile.role:"Technician";
   $("#exportInfo").textContent=`${S.entries.filter(e=>!/^DEMO-/.test(e.id)).length} شغلانة. آخر إرسال: ${S.lastExport?S.lastExport.slice(0,10):"لسه ما بعتش"}`;
-  $("#mList").innerHTML=(S.machines||[]).map((m,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span dir="auto">${esc(m.name)}</span><button type="button" class="btn red" data-del="${i}" style="padding:4px 10px;font-size:13px">مسح</button></div>`).join("");
+  $("#mList").innerHTML=(S.machines||[]).map((m,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span dir="auto">${esc(m.name)}</span><button type="button" class="btn red" data-del="${i}" style="padding:4px 10px;font-size:13px">${tr("حذف")}</button></div>`).join("");
   $$("#mList [data-del]").forEach(b=>b.onclick=()=>{S.machines.splice(+b.dataset.del,1);save();renderAll()});
 }
 function renderAll(){if(window.renderHome)try{renderHome()}catch(e){console.error(e)}if(window.renderSugg)try{renderSugg()}catch(e){}$("#who").textContent=S.profile?S.profile.name:"Servier Egypt";fillSelects();renderLog();renderSummary();renderSettings();renderGloss();hints();if(window.renderAnalyses)renderAnalyses()}
@@ -802,9 +825,9 @@ function makeZip(files){
   return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 const colL=i=>{let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
-const xesc=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const xesc=s=>String(s).slice(0,32000).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const serial=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)+25569;
-function cell(r,c,v,s){const ref=colL(c)+r;if(v===""||v==null)return s?`<c r="${ref}" s="${s}"/>`:"";
+function cell(r,c,v,s){const ref=colL(c)+r;if(v===""||v==null||(typeof v==="number"&&!isFinite(v)))return s?`<c r="${ref}" s="${s}"/>`:"";
   if(typeof v==="number")return `<c r="${ref}"${s?` s="${s}"`:""}><v>${v}</v></c>`;
   return `<c r="${ref}" t="inlineStr"${s?` s="${s}"`:""}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`}
 const CT_XML=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,RELS_XML=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,WBRELS_XML=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
@@ -853,16 +876,19 @@ $("#rsBtn").onclick=()=>$("#rsFile").click();
 $("#rsFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{if(f.size>5e8)throw 0;const r=JSON.parse(await f.text()),before=JSON.stringify(S);if(!r||!Array.isArray(r.entries))throw 0;
     const str=v=>v==null?"":String(v),nm=v=>{v=parseFloat(v);return isFinite(v)&&v>=0?v:""};
-    const have=new Map(S.entries.map(x=>[x.id,x]));let add=0;
+    const have=new Map(S.entries.map(x=>[x.id,x])),ren={};let add=0;
     for(const x0 of r.entries){if(!x0||typeof x0!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(str(x0.date))||!fromIso(x0.date))continue;
-      const x={id:str(x0.id),date:x0.date,machine:str(x0.machine),building:str(x0.building),area:str(x0.area),category:str(x0.category)||"Achievement",title:str(x0.title),desc:str(x0.desc),impact:str(x0.impact),dt:nm(x0.dt),sav:nm(x0.sav),evidence:str(x0.evidence),status:["Done","Ongoing","Planned"].includes(x0.status)?x0.status:"Done",source:str(x0.source)||"Manual",text:str(x0.text),loggedAt:str(x0.loggedAt),photos:window.WLP?WLP.clean(x0.photos):[]};
+      const x={id:str(x0.id),date:x0.date,machine:str(x0.machine),building:str(x0.building),area:str(x0.area),category:str(x0.category)||"Achievement",title:str(x0.title),desc:str(x0.desc),parts:str(x0.parts),impact:str(x0.impact),dt:nm(x0.dt),sav:nm(x0.sav),evidence:str(x0.evidence),status:["Done","Ongoing","Planned"].includes(x0.status)?x0.status:"Done",source:str(x0.source)||"Manual",text:str(x0.text),loggedAt:str(x0.loggedAt),photos:window.WLP?WLP.clean(x0.photos):[]};
       if(!x.id||!x.title)continue;
-      const old=have.get(x.id);if(old){if(old.title===x.title&&old.date===x.date)continue;x.id=newId(x.date)}
+      const old=have.get(x.id);if(old){if(old.title===x.title&&old.date===x.date){if(!old.parts&&x.parts)old.parts=x.parts;continue}
+        const same=S.entries.find(y=>y.title===x.title&&y.date===x.date&&y.machine===x.machine&&(y.loggedAt||"")===x.loggedAt);if(same){ren[x.id]=same.id;continue}ren[x.id]=newId(x.date);x.id=ren[x.id]}
       S.entries.push(x);have.set(x.id,x);add++}
     if(!S.profile&&r.profile&&typeof r.profile==="object"&&str(r.profile.name).trim()&&typeof r.profile.name!=="object")S.profile={name:str(r.profile.name).trim().slice(0,120),role:typeof r.profile.role==="string"?r.profile.role.slice(0,80):"Technician"};
     for(const m of cleanMachines(r.machines))if(!(S.machines||[]).some(y=>y.name===m.name))(S.machines=S.machines||[]).push(m);
     if(window.WLP)await WLP.restore(r.photos);
-    let an=0;if(window.anRestore)an=anRestore(r.analyses);const sgn=window.sgRestore?sgRestore(r.sg):0;if(sgn)setTimeout(()=>toast(tr("اتضاف ")+sgn+(isEN()?(window.I18N.isFR()?" idées":" "+I18N.fr("suggestions")):" اقتراح")),1600);
+    let an=0;if(window.anRestore)an=anRestore(Array.isArray(r.analyses)?r.analyses.map(a=>a&&ren[a.entryId]?Object.assign({},a,{entryId:ren[a.entryId]}):a):r.analyses);
+    if(!S.anStd&&r.anStd&&typeof r.anStd==="object"&&!Array.isArray(r.anStd)&&JSON.stringify(r.anStd).length<2000)S.anStd=r.anStd;
+    const sgn=window.sgRestore?sgRestore(r.sg):0;if(sgn)setTimeout(()=>toast(tr("اتضاف ")+sgn+(isEN()?(window.I18N.isFR()?" idées":" "+I18N.fr("suggestions")):" اقتراح")),1600);
     if(!save()){S=JSON.parse(before);renderAll();return} /* no room on the phone: keep what was there, do not say it was added */
     renderAll();toast("اتضاف "+add+" شغلانة"+(an?" و"+an+" تحليل":""))}catch(err){toast("الملف ده مش نسخة احتياطية صحيحة")}};
 $("#saveProfile").onclick=()=>{const n=$("#sName").value.trim();if(!n)return toast("اكتب الاسم");S.profile={name:n,role:$("#sRole").value};save();renderAll();toast("اتحفظ")};
@@ -875,7 +901,7 @@ $("#wipe").onclick=()=>{if(!confirm(tr("هتمسح كل شغلك من الموب
 $("#reportBtn").onclick=()=>{
   const E=periodEntries().sort((a,b)=>a.date.localeCompare(b.date)),s=stats(E),p=S.profile||{name:"",role:""},lab=$("#period").selectedOptions[0].textContent;
   $("#report").innerHTML=`<div dir="ltr" style="font-family:'Century Gothic',sans-serif"><div style="height:6px;background:#F55B41"></div><div style="background:#242269;color:#fff;padding:14px 16px"><img src="logo-white.png" alt="Servier" style="height:26px;float:right"><h2 style="color:#fff;margin:0">Work report | ${esc(p.name)}</h2><div style="font-size:12px;opacity:.8">${esc(p.role)} · ${esc(lab)} · ${today()} · Servier Cairo site</div></div>
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0">${[["Entries",s.n,"#242269"],["Beyond scope",s.beyond,"#9B7DCD"],["Savings (EGP)",fmt(s.sav),"#F55B41"],["Downtime saved (h)",s.dt,"#323C8E"]].map(k=>`<div style="background:${k[2]};color:#fff;border-radius:8px;padding:8px 10px"><b style="font-size:20px">${k[1]}</b><div style="font-size:11px">${k[0]}</div></div>`).join("")}</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0">${[["Entries",s.n,"#242269"],["Beyond scope",s.beyond,"#9B7DCD"],["Savings (EGP)",fmt(s.sav),"#F55B41"],["Downtime saved (h)",+s.dt.toFixed(2),"#323C8E"]].map(k=>`<div style="background:${k[2]};color:#fff;border-radius:8px;padding:8px 10px"><b style="font-size:20px">${k[1]}</b><div style="font-size:11px">${k[0]}</div></div>`).join("")}</div>
   <table><tr><th>Date</th><th>Machine</th><th>Category</th><th>Title</th><th>Result</th><th>EGP</th><th>Hours</th><th>Evidence</th></tr>${E.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.machine)}</td><td>${esc(e.category)}</td><td dir="auto">${esc(e.title)}</td><td dir="auto">${esc(e.impact)}</td><td>${e.sav?fmt(e.sav):""}</td><td>${esc(e.dt||"")}</td><td>${esc(e.evidence)}${e.photos&&e.photos.length?" 📷"+(+e.photos.length||0):""}</td></tr>`).join("")}</table></div>`;
   $("#reportModal").classList.add("show");
 };
@@ -890,11 +916,11 @@ $("#gGo").onclick=()=>{const n=$("#gName").value.trim();if(!n)return toast("اك
 renderChips();renderAll();
 if(!S.profile)$("#gate").classList.add("show");
 /* ---- updates: every phone picks up a new version by itself ---- */
-const APP_V="wl-v24";
+const APP_V="wl-v25";
 try{$("#appVer").textContent="My Work Log · "+APP_V}catch(e){}
 (function(){
   if(!location.protocol.startsWith("http"))return;
-  const idle=()=>!document.querySelector(".modal.show")&&!(window.VOX&&VOX.active())&&!$("#txt").value.trim()&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  const idle=()=>!document.querySelector(".modal.show")&&!(window.VOX&&VOX.active())&&!listening&&$("#formCard").style.display==="none"&&!$("#txt").value.trim()&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
   const UKEY="wl.updTo";let shown=false;
   function bar(onGo){if(shown)return;shown=true;const b=document.createElement("div");b.id="updBar";b.innerHTML=`<span>${tr("فيه تحديث جديد للتطبيق")}</span><button type="button">${tr("حدّث دلوقتي")}</button>`;
     b.querySelector("button").onclick=e=>{e.currentTarget.disabled=true;onGo()};document.body.appendChild(b)}

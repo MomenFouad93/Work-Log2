@@ -27,7 +27,7 @@ const toData=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r
 const fromData=d=>{const m=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(d||"");if(!m)return null;const bin=atob(m[2]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m[1]})};
 
 /* ---------- form: attach / remove ---------- */
-let cur=[],removed=[];  // cur: [{id,url,isNew}]
+let cur=[],removed=[],keep=[];  // cur: [{id,url,isNew}]; keep: ids of the entry whose picture could not be read (yet): never dropped
 const box=()=>document.getElementById("fPhotos");
 function draw(){
   const b=box();if(!b)return;
@@ -59,16 +59,17 @@ function formInit(){
 }
 function formLoad(ids){
   formInit();
-  if(ids===undefined){draw();return}  // a new entry: keep what was already attached
+  if(ids===undefined){cur=cur.filter(p=>p.isNew||(URL.revokeObjectURL(p.url),false));removed=[];keep=[];draw();return}  // a new entry: keep what was just attached, not the photos of an entry that was open for editing
   formReset(true);
-  ids=(ids||[]).filter(x=>ID.test(x));
-  Promise.all(ids.map(id=>get(id).then(bl=>bl?{id,url:URL.createObjectURL(bl),isNew:false}:null).catch(()=>null))).then(a=>{cur=a.filter(Boolean);draw()});
+  ids=(ids||[]).filter(x=>ID.test(x));const want=keep=ids.slice();
+  Promise.all(ids.map(id=>get(id).then(bl=>bl?{id,url:URL.createObjectURL(bl),isNew:false}:null).catch(()=>null))).then(a=>{if(keep!==want)return;cur=a.filter(Boolean).concat(cur);keep=ids.filter((id,i)=>!a[i]);draw()});
   draw();
 }
 /* on save: the ids to keep; photos removed in the form are deleted now */
-function formCommit(){const ids=cur.map(p=>p.id);del(removed);cur.forEach(p=>URL.revokeObjectURL(p.url));cur=[];removed=[];draw();return ids}
+const formIds=()=>[...new Set(keep.concat(cur.map(p=>p.id)))];
+function formCommit(){const ids=formIds();keep=[];del(removed);cur.forEach(p=>URL.revokeObjectURL(p.url));cur=[];removed=[];draw();return ids}
 /* on cancel: photos added in this form are thrown away */
-function formReset(drop=true){if(drop)del(cur.filter(p=>p.isNew).map(p=>p.id));cur.forEach(p=>URL.revokeObjectURL(p.url));cur=[];removed=[];draw()}
+function formReset(drop=true){if(drop)del(cur.filter(p=>p.isNew).map(p=>p.id));cur.forEach(p=>URL.revokeObjectURL(p.url));cur=[];removed=[];keep=[];draw()}
 
 /* ---------- detail + full-screen viewer ---------- */
 function detail(e){
@@ -114,7 +115,7 @@ async function addData(d){if(typeof d!=="string"||d.length>4e6)return null;const
 const urls={};
 function url(id){if(!ID.test(id||""))return Promise.resolve("");if(urls[id])return Promise.resolve(urls[id]);return get(id).then(bl=>bl?(urls[id]=URL.createObjectURL(bl)):"").catch(()=>"")}
 
-window.WLP={formInit,formLoad,formCommit,formReset,detail,del,clear,backup,restore,clean,addData,url,view,MAX};
+window.WLP={formInit,formLoad,formIds,formCommit,formReset,detail,del,clear,backup,restore,clean,addData,url,view,MAX};
 document.addEventListener("DOMContentLoaded",()=>{formInit();viewerInit()});
 if(document.readyState!=="loading"){formInit();viewerInit()}
 })();

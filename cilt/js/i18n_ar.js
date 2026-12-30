@@ -71,6 +71,7 @@ window.CILT_AR = {
   "Confirm the safety precautions first": "أكّد احتياطات السلامة أولًا",
   "Contamination source": "مصدر تلوث",
   "Could not read the photo": "تعذّرت قراءة الصورة",
+  "Not saved: the device storage is full or blocked. Export a backup and free some space.": "ما اتحفظش: مساحة الجهاز مليانة أو مقفولة. صدّر نسخة احتياطية وفضّي مساحة.",
   "Critical": "حرجة",
   "Dashboard": "لوحة المتابعة",
   "Data set": "مجموعة البيانات",

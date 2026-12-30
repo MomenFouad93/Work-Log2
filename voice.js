@@ -39,13 +39,13 @@ const M={
   nosrDesk:["المتصفح ده مش بيدعم الصوت. افتح التطبيق في Chrome أو Edge، أو اكتب","This browser has no voice input. Open the app in Chrome or Edge, or type","Ce navigateur n'a pas de saisie vocale. Ouvrez l'app dans Chrome ou Edge, ou tapez"]
 };
 const DESK=!IOS&&!AND;
-const dk=k=>DESK&&M[k+"Desk"]?k+"Desk":k;
+const dk=k=>(DESK||(AND&&k==="deny"))&&M[k+"Desk"]?k+"Desk":k; /* Android: the lock next to the address, not the iPhone settings */
 const T=k=>{const a=M[k]||[k,k,k],l=L();return l==="ar"?a[0]:l==="fr"?a[2]:l==="en"?a[1]:(window.I18N&&I18N.fr?I18N.fr(a[1]):a[1])};
 const say=k=>{try{(window.toast||function(){})(T(k))}catch(e){}};
 const clean=s=>String(s||"").replace(/\s+/g," ").trim();
 /* join results; iPhone and Android sometimes repeat earlier words inside later results */
 function join(list){let acc="";for(const raw of list){const x=clean(raw);if(!x)continue;const a=acc.toLowerCase(),b=x.toLowerCase();
-  if(!acc||b.startsWith(a))acc=x;else if(!a.endsWith(b))acc+=" "+x}return acc}
+  if(!acc||b===a||b.startsWith(a+" "))acc=x;else if(!a.endsWith(" "+b))acc+=" "+x}return acc} /* whole words only: "في" then "فيته 3" are two pieces */
 const glue=(...p)=>p.map(clean).filter(Boolean).join(" ");
 
 /* ---------- listening bar ---------- */
@@ -110,10 +110,11 @@ function run(){
   const ended=()=>{if(S!==s||s.r!==r)return;s.r=null;clearTimeout(s.dog);
     if(s.cur){s.done=glue(s.done,s.cur);s.cur=""}
     if(!s.want){finish("stop");return}
-    if(!got&&Date.now()-st<1500)s.quick++;
+    if(!got&&s.mute!==r&&Date.now()-st<1500)s.quick++; /* a session we ended ourselves (typing) is not a dead mic */
     if(s.quick>=6){fail("dead");return}
     if(Date.now()-s.heard>SILENT_MS){s.want=false;say("silent");finish("silent");return}
-    setTimeout(()=>{if(S===s&&s.want&&!s.r)go(0)},AND?250:80)};
+    const again=()=>{if(S!==s||!s.want||s.r)return;const w=(s.typed||0)+900-Date.now();if(w>0)setTimeout(again,w);else go(0)}; /* wait until the typing pauses */
+    setTimeout(again,AND?250:80)};
   r.onend=ended;
   r.start();
 }
@@ -151,7 +152,7 @@ const VOX={
     else finish("stop");
   },
   /* the user typed in the field while listening: keep the typed text and continue from there */
-  rebase(text){if(!S||S.kbd)return;const s=S;s.base=clean(text);s.done="";s.cur="";s.heard=Date.now();const r=s.r;
+  rebase(text){if(!S||S.kbd)return;const s=S;s.base=clean(text);s.done="";s.cur="";s.heard=s.typed=Date.now();const r=s.r;
     if(r&&s.mute!==r){s.mute=r;try{r.abort()}catch(e){}setTimeout(()=>{if(S===s&&s.r===r&&r.onend)r.onend()},1000)}},
   holdMode(){if(S&&!S.kbd){S.o.hold=true;barMsg("hold")}},
   /* bar for the online recorder (AI mode), which does not use SpeechRecognition */

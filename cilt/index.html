@@ -196,10 +196,12 @@ header.top::before{display:none}
 #langBtn{display:none!important}
 .tabs{top:calc(var(--suite-h,0px) + 54px)}
 #modal{top:var(--suite-h,0px)}
+/* English manual text inside the Arabic screens keeps its own word order ("40 hours", not "hours 40") */
+[dir=rtl] :is(.kv>div,.kv li,.pt>.muted,.acard .d,.abnd p,.tbl td){unicode-bidi:plaintext;text-align:right}
 </style>
 </head>
 <body>
-<script>window.SUITE={app:{en:"Digital CILT",ar:"CILT الرقمي"},version:"cilt-v10",langs:["en","ar"],
+<script>window.SUITE={app:{en:"Digital CILT",ar:"CILT الرقمي"},version:"cilt-v11",langs:["en","ar"],
 getLang:function(){try{return localStorage.getItem("cilt.lang")||"en"}catch(e){return "en"}}};</script>
 <script src="suite-bar.js"></script>
 <script>SuiteBar.init()</script>

@@ -19,14 +19,15 @@ const STS=()=>((K()&&K().statuses)||[]).map(s=>s.id);
 function clean(x){
   if(!x||typeof x!=="object"||Array.isArray(x)||!x.a||typeof x.a!=="object")return null;const s=(v,n)=>typeof v==="string"?v.slice(0,n):"";
   const o={id:/^SG-[A-Z0-9]{4,20}$/.test(x.id)?x.id:uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:today(),status:STS().includes(x.status)?x.status:"draft",
-    a:{},voice:s(x.voice,3000),note:s(x.note,600),updated:s(x.updated,40)};
+    a:{},voice:s(x.voice,8000),note:s(x.note,4000),updated:s(x.updated,40)};
   if(x.a&&typeof x.a==="object")for(const [k,v] of Object.entries(x.a).slice(0,30)){if(!/^[a-z0-9_]{1,24}$/.test(k)||/^(__proto__|constructor|prototype)$/.test(k)||!v||typeof v!=="object")continue;const y={};
     if(Array.isArray(v.v))y.v=v.v.filter(z=>typeof z==="string").slice(0,20).map(z=>z.slice(0,40));else if(typeof v.v==="string"||typeof v.v==="number")y.v=String(v.v).slice(0,40);
-    if(typeof v.t==="string")y.t=v.t.slice(0,1500);o.a[k]=y}
+    if(typeof v.t==="string")y.t=v.t.slice(0,8000);o.a[k]=y}
   if(!Object.keys(o.a).length&&!o.voice)return null;
   return o;
 }
-function load(){S.sg=SG().map(clean).filter(Boolean)}
+window.sgClean=l=>(Array.isArray(l)?l:[]).map(clean).filter(Boolean);
+function load(){S.sg=sgClean(SG())}
 window.sgRestore=function(list){if(!Array.isArray(list))return 0;const have=new Set(SG().map(x=>x.id));let n=0;for(const x of list){const c=clean(x);if(!c||have.has(c.id))continue;SG().push(c);have.add(c.id);n++}return n};
 
 /* ---------- questions ---------- */
@@ -87,7 +88,7 @@ function fillRules(text){
   const set=(id,v)=>{const a=ans(id);if(a.v==null||a.v===""||(Array.isArray(a.v)&&!a.v.length))a.v=v};
   const cats=(K().categories||[]).map(c=>[c.id,hit(c.kw)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);if(cats.length)set("cat",cats[0][0]);
   for(const q of Q()){if(q.id==="cat"||!(q.options||[]).some(o=>o.kw))continue;const m=q.options.filter(o=>hit(o.kw));if(!m.length)continue;set(q.id,isMulti(q)?m.map(o=>o.id):m[0].id)}
-  const money=/(\d[\d,.]*)\s*(?:k\s*)?(?:الف|ألف)?\s*(?:جنيه|ج\.م|egp|pounds?|livres?|le\b)/i.exec(text);if(money){let n=num(money[1]);if(/الف|ألف|\dk/i.test(money[0]))n*=1000;const a=ans("saving");if(!a.v&&n!=null)a.v=String(n)}
+  const money=/(\d[\d,.]*)\s*(?:k\s*)?(?:الف|ألف)?\s*(?:جنيه|ج\.م|egp|pounds?|livres?|le\b)/i.exec(text.replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/\u066C/g,","));if(money){let n=num(money[1]);if(/الف|ألف|\dk/i.test(money[0]))n*=1000;const a=ans("saving");if(!a.v&&n!=null)a.v=String(n)}
   const parts=text.split(/(?:اقتراحي|بقترح|اقترح|أقترح|الاقتراح|my suggestion|i suggest|i propose|we could|je propose|ma suggestion|on pourrait)/i);
   const at=(id,v)=>{const a=ans(id);if(!(a.t&&a.t.trim())&&v&&v.trim())a.t=v.trim()};
   const tidy=x=>x.replace(/^\s*(?:is to|est de|is|was|to|that)\s+/i,"").replace(/^\s*(?:إن|ان|انه|إنه|بإن|بان)\s+/,"").replace(/^\s*(?:d'|qu'|de |que )/i,"").trim();

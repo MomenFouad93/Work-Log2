@@ -62,6 +62,10 @@ const freqKey = p => { if (p.routine) return p.routine; const f = (p.frequency |
 const canEng = () => ROLE === "engineer";
 const canSup = () => ROLE === "engineer" || ROLE === "supervisor";
 
+/* a second tap while the first one is still saving is ignored (it made two abnormalities, two runs, or skipped a zone) */
+const once = fn => { let busy = false; return async (...a) => { if (busy) return; busy = true; try { return await fn(...a); } finally { busy = false; } }; };
+/* a record that could not be written is never silent */
+window.addEventListener("unhandledrejection", e => { if (/Quota|Unknown|InvalidState|Abort|Transaction/i.test((e.reason && e.reason.name) || "")) toast("Not saved: the device storage is full or blocked. Export a backup and free some space.", "bad"); });
 async function saveCfg() { CFG.updated = new Date().toISOString(); await LIB.put("kv", { id: "cfg", v: CFG }); }
 async function nextSeq(kind) {
   const y = String(new Date().getFullYear()), rec = (await LIB.get("kv", "seq")) || { id: "seq", v: {} }, k = kind + y;
@@ -128,7 +132,7 @@ async function boot() {
   updates();
 }
 /* ---------------- updates: every installed copy picks up a new version by itself ---------------- */
-const APP_V = "cilt-v10";
+const APP_V = "cilt-v11";
 function updates() {
   if (!location.protocol.startsWith("http")) return;
   const idle = () => !$("#modal").classList.contains("show") && VIEW !== "run" && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
@@ -400,7 +404,7 @@ function renderSetup(v, m) {
   const im = $("#inclM", v); if (im) im.onchange = () => { UI.inclMaint = im.checked; $("#ptCount", v).textContent = count(); };
   $("#opName", v).oninput = e => UI.op = e.target.value; $("#opShift", v).onchange = e => UI.shift = e.target.value;
   $("#back", v).onclick = () => go("dash");
-  $("#start", v).onclick = async () => {
+  $("#start", v).onclick = once(async () => {
     const op = $("#opName", v).value.trim(), sh = $("#opShift", v).value;
     if (!op) return toast("Enter the operator name", "bad");
     if (!$("#safeOk", v).checked) return toast("Confirm the safety precautions first", "bad");
@@ -414,8 +418,8 @@ function renderSetup(v, m) {
       zones, zoneInfo: Object.fromEntries((m.zones || []).filter(z => zones.includes(z.id)).map(z => [z.id, { name: z.name, image: z.image || null, sitePhoto: z.sitePhoto || null }])),
       points: JSON.parse(JSON.stringify(scope)), results: {}, zoneDone: {}, cur: { z: 0, c: 0 }, status: "open", log: [{ at: new Date().toISOString(), by: op, a: "started" }]
     };
-    EXECS.push(e); RUN = e; await LIB.put("exec", e); render();
-  };
+    await LIB.put("exec", e); EXECS.push(e); RUN = e; render();
+  });
 }
 const catsIn = (e, z) => Object.keys(CATS).filter(c => e.points.some(p => p.zoneId === z && p.cat === c));
 async function saveRun() { RUN.saved = new Date().toISOString(); await LIB.put("exec", RUN); }
@@ -581,9 +585,9 @@ function bindZone(v, m, e, zid, steps) {
   v.onclick = ev => { const im = ev.target.closest("[data-ph]"); if (im) viewPhoto(im.dataset.ph); };
   const prev = $("#prev", v); if (prev) prev.onclick = async () => { if (e.cur.c > 0) e.cur.c--; else if (e.cur.z > 0) { e.cur.z--; e.cur.c = catsIn(e, e.zones[e.cur.z]).length; } await saveRun(); renderRun(v); window.scrollTo(0, 0); };
   const next = $("#next", v); if (next) next.onclick = async () => { e.cur.c++; await saveRun(); renderZone(v, m); window.scrollTo(0, 0); };
-  const ok = $("#zoneOk", v); if (ok) ok.onclick = () => confirmZone(v, m, e, zid);
+  const ok = $("#zoneOk", v); if (ok) ok.onclick = once(() => confirmZone(v, m, e, zid));
 }
-let saveT = null; function debounceSave() { clearTimeout(saveT); saveT = setTimeout(() => saveRun(), 400); }
+let saveT = null; function debounceSave() { clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; saveRun(); }, 400); }
 function rerenderPoint(v, e, pid) {
   const el = $("#pt-" + CSS.escape(pid), v), p = e.points.find(x => x.id === pid); if (!el || !p) return;
   el.outerHTML = pointHtml(e, p);
@@ -640,12 +644,12 @@ function renderFinal(v, m) {
     <div class="row center"><button class="btn ghost" id="backZ">${esc(T("Back to last zone"))}</button><button class="btn main big" id="submit">${esc(T("Submit & lock"))}</button></div>
   </section>`;
   $("#backZ", v).onclick = async () => { e.cur.z = e.zones.length - 1; e.cur.c = catsIn(e, e.zones[e.cur.z]).length; delete e.zoneDone[e.zones[e.cur.z]]; await saveRun(); renderRun(v); };
-  $("#submit", v).onclick = async () => {
+  $("#submit", v).onclick = once(async () => {
     if (!confirm(T("Submit and lock this CILT record?"))) return;
     e.status = "submitted"; e.end = new Date().toISOString(); e.success = o.ok; e.log.push({ at: e.end, by: e.operator, a: "submitted" });
     await LIB.put("exec", e); RUN = null; UI.freqs = null;
     toast("Submitted", "ok"); VIEW = "rep"; UI.rep = e.id; render();
-  };
+  });
 }
 function viewPhoto(id) { modal(T("Photo"), `<img src="${esc(PHOTO_CACHE[id] || "")}" style="width:100%">`, null, true); }
 
@@ -701,8 +705,8 @@ function abnForm() {
     const fillZ = () => { const mm = M($("#aM", b).value); $("#aZ", b).innerHTML = (mm.zones || []).map(z => `<option value="${esc(z.id)}">${esc(z.id)} – ${esc(L(z.name))}</option>`).join(""); fillP(); };
     const fillP = () => { const mm = M($("#aM", b).value), z = (mm.zones || []).find(q => q.id === $("#aZ", b).value); $("#aP", b).innerHTML = `<option value="">—</option>` + ((z && z.points) || []).map(p => `<option value="${esc(p.id)}">${esc(p.id)} – ${esc(L(p.title))}</option>`).join(""); };
     $("#aM", b).onchange = fillZ; $("#aZ", b).onchange = fillP; fillZ();
-    $("#aPh", b).onchange = async ev => { const f = ev.target.files[0]; if (!f) return; const data = await LIB.resizeImage(f), id = uid("PH"); await LIB.put("photo", { id, data, at: new Date().toISOString() }); PHOTO_CACHE[id] = data; photos.push(id); $("#aPhs", b).insertAdjacentHTML("beforeend", `<img src="${esc(data)}">`); ev.target.value = ""; };
-    $("#aSave", b).onclick = async () => {
+    $("#aPh", b).onchange = async ev => { const f = ev.target.files[0]; if (!f) return; let data; try { data = await LIB.resizeImage(f); } catch (err) { ev.target.value = ""; return toast("Could not read the photo", "bad"); } const id = uid("PH"); await LIB.put("photo", { id, data, at: new Date().toISOString() }); PHOTO_CACHE[id] = data; photos.push(id); $("#aPhs", b).insertAdjacentHTML("beforeend", `<img src="${esc(data)}">`); ev.target.value = ""; };
+    $("#aSave", b).onclick = once(async () => {
       const desc = $("#aD", b).value.trim(), op = $("#aO", b).value.trim();
       if (!desc) return toast("Describe the abnormality", "bad"); if (!op) return toast("Enter the operator name", "bad");
       const mm = M($("#aM", b).value), z = (mm.zones || []).find(q => q.id === $("#aZ", b).value), pid = $("#aP", b).value, p = z && (z.points || []).find(q => q.id === pid);
@@ -712,7 +716,7 @@ function abnForm() {
         tpmType: $("#aTt", b).value, urgency: $("#aU", b).value, cardType: cardType($("#aC", b).value), owner: "", due: "",
         status: "Open", escalation: (/High|Critical/.test(sev) || /×/.test($("#aU", b).value)) ? "Maintenance / Engineering" : "Production Supervisor", history: [{ at: now, by: op, role: "Operator", action: "Raised", status: "Open", note: "" }] };
       await LIB.put("abn", rec); ABNS.push(rec); UI.op = op; closeModal(); toast(T("Saved as ") + id, "ok"); render();
-    };
+    });
   });
 }
 function abnDetail(id) {
@@ -736,7 +740,7 @@ function abnDetail(id) {
     <h5>${esc(T("History"))}</h5><ol class="hist">${a.history.map(h => `<li><b>${sb(h.at)}</b> ${esc(h.by)} (${esc(T(h.role))}) – ${esc(T(h.action))}${h.status ? " → " + esc(T(h.status)) : ""}${h.note ? `<div>${esc(h.note)}</div>` : ""}</li>`).join("")}</ol>
     <h5>${esc(T("Add update"))}</h5>
     <div class="grid2"><label>${esc(T("Your name"))}<input id="uBy" value="${esc(UI.op || "")}"></label>
-      <label>${esc(T("New status"))}<select id="uSt" ${canSup() ? "" : "disabled"}><option value="">${esc(T("(no change)"))}</option>${ABN_ST.map(s => `<option>${esc(s)}</option>`).join("")}</select></label>
+      <label>${esc(T("New status"))}<select id="uSt" ${canSup() ? "" : "disabled"}><option value="">${esc(T("(no change)"))}</option>${ABN_ST.map(s => `<option value="${s}">${esc(T(s))}</option>`).join("")}</select></label>
       <label>${esc(T("Escalate to"))}<select id="uEs"><option value="">${esc(T("(no change)"))}</option>${ESC.slice(Math.max(1, ESC.indexOf(a.escalation) + 1)).map(s => `<option value="${esc(s)}">${esc(T(s))}</option>`).join("")}</select></label>
       <label>${esc(T("Required action / note"))}<input id="uNote"></label>
       <label>${esc(T("Owner (named person)"))}<input id="uOw" value="${esc(a.owner || "")}" ${canSup() ? "" : "disabled"}></label>
@@ -744,7 +748,7 @@ function abnDetail(id) {
     ${canSup() ? "" : `<small class="muted">${esc(T("Status changes need the Production Supervisor or Engineer role. Operators can add notes and escalate."))}</small>`}
     <button class="btn main block" id="uSave">${esc(T("Save update"))}</button></div>`, b => {
     bindWl(b);
-    $("#uSave", b).onclick = async () => {
+    $("#uSave", b).onclick = once(async () => {
       const by = $("#uBy", b).value.trim(), st = $("#uSt", b).value, es = $("#uEs", b).value, note = $("#uNote", b).value.trim();
       const ow = $("#uOw", b).value.trim(), du = $("#uDu", b).value, owCh = canSup() && (ow !== (a.owner || "") || du !== (a.due || ""));
       if (!by) return toast("Enter your name", "bad"); if (!st && !es && !note && !owCh) return toast("Nothing to save", "bad");
@@ -754,7 +758,7 @@ function abnDetail(id) {
       const h = { at: new Date().toISOString(), by, role: ROLES[ROLE], action: es ? "Escalated to " + es : st ? "Status update" : owCh ? "Owner / due date set" : "Note", status: st || "", note: [note, owCh ? `Owner: ${ow || "-"}, due: ${du || "-"}` : ""].filter(Boolean).join(" | ") };
       a.history.push(h); if (owCh) { a.owner = ow; a.due = du; } if (st) a.status = st; if (es) a.escalation = es; if (note && st) a.action = note;
       await LIB.put("abn", a); UI.op = by; closeModal(); toast("Saved", "ok"); render();
-    };
+    });
   }, true); })();
 }
 
@@ -921,7 +925,7 @@ async function renderReport(v, e) {
 const fileBase = e => `CILT_${e.machine.id}_${e.date}_${e.id.slice(-4)}`;
 function execRows(e) {
   const head = ["Execution ID", "Machine ID", "Machine", "Date", "Shift", "Operator", "Zone", "Zone name", "Checkpoint ID", "Category", "Checkpoint", "Frequency", "Result", "Comment", "Abnormality ID", "Reading", "Mandatory", "Sourced from manual (complete)", "Engineering approval", "Reference", "Recorded at"];
-  const rows = e.points.map(p => { const r = e.results[p.id] || {}; return [e.id, e.machine.id, e.machine.name, e.date, e.shift, e.operator, p.zoneId, L(e.zoneInfo[p.zoneId].name), p.id, CATS[p.cat].name, L(p.title), p.frequency || "", r.st ? stLabel(p.cat, r.st) : "Pending", r.note || "", r.abnRaised || "", r.value ?? "", p.mandatory === false ? "No" : "Yes", p.validated === false ? "No – gap" : "Yes", p.approved ? p.approved.by + " " + stamp(p.approved.at) : "Pending", p.ref || "", r.at ? stamp(r.at) : ""]; });
+  const rows = e.points.map(p => { const r = e.results[p.id] || {}; return [e.id, e.machine.id, e.machine.name, e.date, e.shift, e.operator, p.zoneId, L(e.zoneInfo[p.zoneId].name), p.id, CATS[p.cat].name, L(p.title), p.frequency || "", r.st ? stLabel(p.cat, r.st) : "Pending", r.note || "", r.abnRaised || "", r.value != null && r.value !== "" && isFinite(+r.value) ? +r.value : r.value ?? "", p.mandatory === false ? "No" : "Yes", p.validated === false ? "No – gap" : "Yes", p.approved ? p.approved.by + " " + stamp(p.approved.at) : "Pending", p.ref || "", r.at ? stamp(r.at) : ""]; });
   return { head, rows };
 }
 function abnSheet(list) {
@@ -953,7 +957,7 @@ function emailDialog(e) {
     <div class="kvt sm"><b>${esc(T("Subject"))}:</b> ${esc(subject)}</div>
     <div class="row"><button class="btn main" id="mShare">${esc(T("Share report file"))}</button><button class="btn ghost" id="mDraft">${esc(T("Download file + open email draft"))}</button></div>`, b => {
     const fillR = () => { const l = lists.find(x => x.id === $("#mL", b).value) || { members: [] };
-      $("#mR", b).innerHTML = l.members.map((m, i) => `<label class="check"><input type="checkbox" data-em="${esc(m.email)}" ${m.email ? "checked" : "disabled"}> ${esc(m.role)} ${m.email ? "&lt;" + esc(m.email) + "&gt;" : `<small class="muted">(${esc(T("no email set — Admin"))})</small>`}</label>`).join("") || `<p class="muted">${esc(T("No recipients. Add them in Admin → Distribution lists."))}</p>`; };
+      $("#mR", b).innerHTML = l.members.map((m, i) => `<label class="check"><input type="checkbox" data-em="${esc(m.email)}" ${m.email ? "checked" : "disabled"}> ${esc(T(m.role))} ${m.email ? "&lt;" + esc(m.email) + "&gt;" : `<small class="muted">(${esc(T("no email set — Admin"))})</small>`}</label>`).join("") || `<p class="muted">${esc(T("No recipients. Add them in Admin → Distribution lists."))}</p>`; };
     if (lists.length) { $("#mL", b).onchange = fillR; fillR(); }
     const to = () => $$("[data-em]:checked", b).map(x => x.dataset.em).filter(Boolean);
     $("#mShare", b).onclick = async () => { const r = await LIB.share(execXlsx(e), fileBase(e) + ".xlsx", subject); if (r === "downloaded") toast("Sharing files is not supported here. The file was downloaded."); };
@@ -996,7 +1000,7 @@ function admMachines(a) {
     <button class="btn ghost sm" data-ze="${i}">${esc(T("Edit"))}</button><button class="btn ghost sm" data-zu="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn ghost sm" data-zd="${i}">✕</button></div>`).join("")}</div>
   <button class="btn main" id="zAdd">${esc(T("Add zone"))}</button></section>` : ""}`;
   $("#amSel", a).onchange = e => { UI.am = e.target.value; admMachines(a); };
-  $("#amNew", a).onclick = async () => { const id = prompt(T("New machine ID (e.g. P4-787018)")); if (!id) return; if (M(id)) return toast("ID already exists", "bad");
+  $("#amNew", a).onclick = async () => { const id = (prompt(T("New machine ID (e.g. P4-787018)")) || "").trim(); if (!id) return; if (M(id)) return toast("ID already exists", "bad");
     CFG.machines.push({ id: id.trim(), name: id.trim(), type: "", model: "", serial: "", manufacturer: "", area: CFG.area, manuals: [], safety: [], lubricants: [], zones: [] }); UI.am = id.trim(); await edited(); admMachines(a); };
   if (!m) return;
   const del = $("#amDel", a); if (del) del.onclick = async () => { if (!confirm(T("Delete this machine and its zones? Past reports are kept."))) return; CFG.machines = CFG.machines.filter(x => x.id !== m.id); UI.am = null; if (CFG.curMachine === m.id) CFG.curMachine = (CFG.machines[0] || {}).id; await edited(); admMachines(a); };
@@ -1034,7 +1038,7 @@ function zoneEditor(m, zi, done) {
         z.safety = unlines($("#zS", b).value); z.tools = unlines($("#zT", b).value);
       };
       $("#zSave", b).onclick = async () => { if (saveFields() === false) return; await edited(); closeModal(); toast("Saved", "ok"); done(); };
-      $("#zPh", b).onchange = async ev => { const f = ev.target.files[0]; if (!f) return; saveFields(); const data = await LIB.resizeImage(f, 1400, 0.78), id = uid("PH"); await LIB.put("photo", { id, data, at: new Date().toISOString() }); PHOTO_CACHE[id] = data; z.sitePhoto = id; await edited(); toast("Site photo added. Check the marker positions.", "ok"); draw(); };
+      $("#zPh", b).onchange = async ev => { const f = ev.target.files[0]; if (!f) return; saveFields(); let data; try { data = await LIB.resizeImage(f, 1400, 0.78); } catch (err) { return toast("Could not read the photo", "bad"); } const id = uid("PH"); await LIB.put("photo", { id, data, at: new Date().toISOString() }); PHOTO_CACHE[id] = data; z.sitePhoto = id; await edited(); toast("Site photo added. Check the marker positions.", "ok"); draw(); };
       const px = $("#zPhX", b); if (px) px.onclick = async () => { saveFields(); z.sitePhoto = null; await edited(); draw(); };
       $("#zImg", b).onclick = async ev => { if (!placing) return; const im = $("#zImg img", b); if (!im) return; const r = im.getBoundingClientRect();
         const x = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
@@ -1057,7 +1061,7 @@ function pointEditor(m, z, pi, back, tmpl) {
     ${f("criteria.en", "Acceptance criteria / normal condition (English)", 1)}${f("criteria.ar", "Acceptance criteria (Arabic)", 1, 1)}
     ${f("frequency", "Frequency (as in the manual)")}${f("ref", "Technical reference (document, page)")}
     <label>${esc(T("Lubricant"))}<select data-pf="lubricantId"><option value="">—</option>${(m.lubricants || []).map(l => `<option value="${esc(l.id)}" ${p.lubricantId === l.id ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
-    <label>${esc(T("Lubrication method"))}<select data-pf="method"><option value="">—</option>${["oil", "grease", "manual", "automatic"].map(x => `<option ${p.method === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+    <label>${esc(T("Lubrication method"))}<select data-pf="method"><option value="">—</option>${["oil", "grease", "manual", "automatic"].map(x => `<option value="${x}" ${p.method === x ? "selected" : ""}>${esc(T(x))}</option>`).join("")}</select></label>
     ${f("quantity", "Quantity (from manual only)")}${f("torque", "Torque (from manual only)")}
     ${f("minutes", "Planned time (min)")}<label>${esc(T("Machine state"))}<select data-pf="machineState"><option value="">—</option><option value="stopped" ${p.machineState === "stopped" ? "selected" : ""}>${esc(T("Stopped"))}</option><option value="running" ${p.machineState === "running" ? "selected" : ""}>${esc(T("Running"))}</option></select></label>
     <label>${esc(T("Routine"))}<select data-pf="routine"><option value="">${esc(T("Automatic (from frequency)"))}</option>${ROUTINE_ORDER.map(r => `<option value="${esc(r)}" ${p.routine === r ? "selected" : ""}>${esc(T(r))}</option>`).join("")}</select></label>
@@ -1173,7 +1177,8 @@ function admSettings(a) {
 }
 
 /* ---------------- start ---------------- */
-window.addEventListener("beforeunload", () => { if (RUN) LIB.put("exec", RUN); });
+/* only text still waiting to be saved: an old tab must not write its old copy over a run finished in another one */
+["pagehide", "beforeunload"].forEach(n => window.addEventListener(n, () => { if (saveT && RUN) { clearTimeout(saveT); saveT = null; LIB.put("exec", RUN); } }));
 boot().then(warmPhotos).then(() => { if (machines().some(m => (m.zones || []).some(z => z.sitePhoto))) render(); }).catch(e => { console.error(e); document.body.insertAdjacentHTML("afterbegin", `<div class="warn bad">Storage error: ${esc(e && e.message || e)}. Private browsing may block local storage.</div>`); });
 window.CILT_APP = { get cfg() { return CFG; }, get execs() { return EXECS; }, get abns() { return ABNS; } };
 })();

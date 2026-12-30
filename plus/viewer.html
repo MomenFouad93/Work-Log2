@@ -449,13 +449,13 @@ function setData(entries,source,sample){DB={entries,sample:!!sample,source,loade
 async function loadFiles(list){
   const files=[...list].filter(f=>/\.xlsx$/i.test(f.name));if(!files.length){alert("Choose one or more .xlsx files");return}
   let all=[],bad=[];
-  for(const f of files){try{const E=await readXlsx(await f.arrayBuffer());const tag=f.name.replace(/\.xlsx$/i,"");E.forEach(e=>{if(!e.member)e.member=tag});all=all.concat(E)}catch(err){bad.push(f.name+": "+err.message)}}
+  for(const f of files){try{const E=await readXlsx(await f.arrayBuffer());const tag=f.name.replace(/\.xlsx$/i,"");E.forEach(e=>{if(!e.member)e.member=e.category==="Suggestion box"?"Anonymous":tag});all=all.concat(E)}catch(err){bad.push(f.name+": "+err.message)}}
   if(bad.length)alert("Could not read:\n"+bad.join("\n"));
   {const seen=new Set();all=all.filter(e=>{const k=[e.member,e.id,e.date&&+e.date,e.title].join("|");if(seen.has(k))return false;seen.add(k);return true})}
   if(all.length||!bad.length)setData(all,files.length===1?files[0].name:files.length+" files",false);
 }
 function loadMine(){
-  try{const r=JSON.parse(localStorage.getItem("wl.v1"));if(!r||!Array.isArray(r.entries))return false;
+  try{const r=JSON.parse(localStorage.getItem(/\/plus\//.test(location.pathname)?"wlp.v1":"wl.v1"));if(!r||!Array.isArray(r.entries))return false;
     const p=r.profile||{};const E=r.entries.map(e=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(e.date||"");return Object.assign({},e,{member:p.name||"Me",role:p.role||"",verified:"Pending",date:m?new Date(+m[1],+m[2]-1,+m[3]):null,loggedAt:e.loggedAt?new Date(e.loggedAt):null,dt:+e.dt||0,sav:+e.sav||0})});
     setData(E,"My phone data ("+(p.name||"")+")",false);return true}catch(e){return false}
 }

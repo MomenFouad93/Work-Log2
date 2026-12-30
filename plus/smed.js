@@ -51,7 +51,7 @@ function cleanRun(r){r=r&&typeof r==="object"?r:{};const o=run0();o.t0=num(r.t0)
     t:["I","E","W"].includes(e.t)?e.t:"I",w:WST[e.w]?e.w:"",a:ACT[e.a]?e.a:"",p:OPT[e.p]?e.p:OPT[e.a]?e.a:"",i:str(e.i,500),nd:e.nd===""||e.nd==null?"":num(e.nd)}});
   for(const k in o.cur)if(!o.els[o.cur[k]]||o.els[o.cur[k]].d!==-1)delete o.cur[k];
   const live=new Set(Object.values(o.cur));o.els.forEach((e,i)=>{if(e.d===-1&&(!live.has(i)||!o.t0||o.fg))e.d=0});return o}
-function clean(d){d=d&&typeof d==="object"?d:{};const b=blank();for(const k in b)if(typeof b[k]==="string")b[k]=str(d[k],600);
+function clean(d){d=d&&typeof d==="object"?d:{};const b=blank();for(const k in b)if(typeof b[k]==="string")b[k]=str(d[k],8000);
   if(!COT[b.cotype])b.cotype="";if(!["1","2","3"].includes(b.lanes))b.lanes="1";
   const r=d.runs||{};b.runs={b:cleanRun(r.b),a:cleanRun(r.a)};return b}
 /* ---------- time helpers ---------- */
